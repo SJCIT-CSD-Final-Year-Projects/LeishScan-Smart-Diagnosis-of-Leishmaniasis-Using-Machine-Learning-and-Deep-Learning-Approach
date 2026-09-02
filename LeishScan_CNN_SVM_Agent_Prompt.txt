@@ -1,0 +1,407 @@
+I want you to modify my existing LeishScan project to add a CNN + SVM hybrid pipeline using an ImageNet-pretrained ResNet-18 as a feature extractor.
+
+IMPORTANT:
+- Do NOT train ResNet-18 from scratch.
+- Use the official ImageNet-pretrained ResNet-18 weights.
+- The CNN should initially be frozen and used ONLY as a feature extractor.
+- Do NOT use the CNN's final ImageNet classification layer.
+- Do NOT use ImageNet classes for the final prediction.
+- The final task remains binary classification:
+    0 = Negative / Uninfected
+    1 = Positive / Infected
+- Keep my existing custom pure-Python Linear SVM implementation.
+- Do not replace the SVM with sklearn SVM.
+- Do not remove the existing hand-crafted feature pipeline.
+
+CURRENT PROJECT:
+LeishScan — Leishmaniasis Microscopy Image Classification
+
+Dataset:
+- Positive: 138 images
+- Negative: 154 images
+- Total: 292 images
+- Dataset path: src/datasets/leishmaniasis/
+- Classes:
+    Positive/
+    Negative/
+
+Current model:
+- 138 hand-crafted features per image
+- StandardScaler implemented in pure Python
+- Custom LinearSVM implemented using SGD
+- Hinge loss
+- L2 regularization
+- Best hyperparameters:
+    C = 0.01
+    learning rate = 0.01
+- Existing 80/20 stratified train/test split
+- Random seed = 42
+- Existing evaluation:
+    Accuracy
+    Precision
+    Recall
+    F1
+    Specificity
+    Confusion matrix
+- Existing 5-fold cross-validation
+
+GOAL:
+Add a second CNN-based pipeline:
+
+Image
+→ ImageNet-pretrained ResNet-18
+→ remove final FC classification layer
+→ extract 512-dimensional feature vector
+→ StandardScaler
+→ existing custom LinearSVM
+→ Positive / Negative
+
+IMPLEMENTATION REQUIREMENTS:
+
+1. DEPENDENCIES
+Add the minimum required dependencies:
+- torch
+- torchvision
+
+Do not add unnecessary ML libraries.
+
+2. RESNET-18
+Use torchvision.models.resnet18 with official ImageNet pretrained weights.
+
+Use the modern torchvision weights API, such as:
+ResNet18_Weights.DEFAULT
+
+Remove/replace the final fully connected classification layer with Identity so ResNet-18 outputs its 512-dimensional feature representation.
+
+Set the CNN to evaluation mode.
+
+Initially freeze all CNN parameters:
+requires_grad = False
+
+Because the CNN is only being used for feature extraction, do not use gradients or backpropagation.
+
+3. IMAGE PREPROCESSING
+Use preprocessing appropriate for ImageNet-pretrained ResNet-18:
+- RGB conversion
+- Resize/crop appropriate for ResNet-18
+- ToTensor
+- ImageNet normalization:
+    mean = [0.485, 0.456, 0.406]
+    std  = [0.229, 0.224, 0.225]
+
+Do not accidentally use the existing 64x64 preprocessing for the ResNet pipeline if that conflicts with the pretrained model's expected input preprocessing.
+
+Keep the existing 64x64 preprocessing unchanged for the original hand-crafted feature pipeline.
+
+4. FEATURE EXTRACTION
+Create a separate function such as:
+extract_cnn_features(image_path)
+
+It should:
+- load the image
+- convert to RGB
+- apply ResNet preprocessing
+- pass it through frozen ResNet-18
+- return the 512-dimensional feature vector
+
+Use torch.no_grad() during feature extraction.
+
+Do not save CNN output as class probabilities.
+
+5. DATA SPLITTING — VERY IMPORTANT
+Prevent data leakage.
+
+Perform the train/test split BEFORE fitting the scaler or training the SVM.
+
+Use the existing:
+- 80/20 stratified split
+- random seed 42
+
+The CNN itself is pretrained on ImageNet and is not trained on this dataset.
+
+The StandardScaler for CNN features must be fitted ONLY on X_train.
+
+Then transform:
+- X_train using the fitted scaler
+- X_test using the same scaler
+
+Never fit the scaler on the entire 292-image dataset.
+
+6. CNN + EXISTING SVM
+Feed the 512-dimensional CNN features into the existing custom LinearSVM.
+
+Do not replace the SVM implementation.
+
+Pipeline:
+X_train:
+images → ResNet-18 → 512 features → StandardScaler → LinearSVM
+
+X_test:
+images → ResNet-18 → 512 features → same StandardScaler → LinearSVM
+
+Initially use:
+C = 0.01
+learning_rate = 0.01
+
+Use the same SVM training methodology as the current model.
+
+7. HYPERPARAMETER TUNING
+Create a separate CNN-SVM grid search.
+
+Do not assume the best hyperparameters for the 138 handcrafted features are also optimal for CNN features.
+
+Test:
+
+C:
+0.01, 0.1, 1.0, 10.0
+
+learning rate:
+0.01, 0.001, 0.0005
+
+Select the best combination using F1 score.
+
+Clearly separate:
+- existing model hyperparameters
+- CNN-SVM hyperparameters
+
+8. CROSS-VALIDATION
+Implement 5-fold stratified cross-validation for the CNN-SVM pipeline.
+
+For every fold:
+- split data
+- fit StandardScaler ONLY on that fold's training data
+- transform training and validation data
+- train a fresh LinearSVM
+- evaluate validation data
+
+The frozen ImageNet ResNet-18 can be reused for feature extraction because it is not trained or fine-tuned on the Leishmania dataset.
+
+Report:
+- mean accuracy
+- standard deviation
+- precision
+- recall
+- F1
+- specificity if possible
+
+9. COMPARE THREE MODELS
+
+Do NOT delete the existing model.
+
+Produce a comparison:
+
+MODEL A:
+Existing handcrafted features + Linear SVM
+- 138 features
+
+MODEL B:
+ImageNet-pretrained ResNet-18 features + Linear SVM
+- 512 features
+
+MODEL C:
+Hybrid features:
+    138 handcrafted features
+    +
+    512 CNN features
+    =
+    650 features
+
+For Model C:
+- concatenate the feature vectors
+- fit StandardScaler ONLY on training data
+- train the same LinearSVM
+- evaluate using the same test set
+
+The purpose is to determine whether deep CNN features actually improve LeishScan.
+
+10. EVALUATION
+For all three models calculate:
+- Accuracy
+- Precision
+- Recall / Sensitivity
+- F1-score
+- Specificity
+- Confusion matrix
+- TP
+- TN
+- FP
+- FN
+
+Do not claim that CNN is better unless the experimental results actually show an improvement.
+
+11. MODEL SERIALIZATION
+Create a clear serialization strategy.
+
+For CNN-SVM, save:
+- SVM weights
+- SVM bias
+- C
+- learning rate
+- number of epochs
+- scaler means
+- scaler standard deviations
+- CNN model name
+- CNN feature dimension
+- ImageNet preprocessing information
+- model version
+- evaluation metrics
+
+Because ResNet-18 is a standard pretrained model, do not unnecessarily serialize all CNN weights into the existing svm_model.json.
+
+Instead, document that inference requires the ImageNet-pretrained ResNet-18 weights.
+
+If practical, create a separate metadata file describing:
+- CNN = ResNet-18
+- weights = ImageNet pretrained
+- feature dimension = 512
+
+12. INFERENCE
+Modify predict_server.py so the user can choose/use the CNN-SVM model.
+
+Inference must be:
+Uploaded image
+→ RGB
+→ ResNet-18 preprocessing
+→ frozen ImageNet ResNet-18
+→ 512 features
+→ saved StandardScaler
+→ saved SVM
+→ decision function
+→ Positive / Negative
+
+Make sure training and inference use EXACTLY the same CNN preprocessing.
+
+13. CONFIDENCE
+Do NOT falsely present the sigmoid output as a medically calibrated probability.
+
+The current system uses:
+P = sigmoid(decision_value)
+
+and then artificially maps it to:
+0.80 + P × 0.20
+
+This must NOT be presented as a medically validated probability.
+
+If keeping the existing display confidence for UI compatibility, clearly label it as:
+"display confidence"
+
+and document that it is not a calibrated medical probability.
+
+Preferably add a proper calibrated probability only if it can be implemented correctly without data leakage.
+
+14. MEDICAL CLAIMS
+Do not claim:
+- clinical diagnosis
+- medical-grade accuracy
+- FDA/CE/clinical validation
+- suitability for real patient diagnosis
+
+Describe the system as a research/prototype image classification system.
+
+15. FRONTEND
+Keep the existing React frontend working.
+
+Do not redesign the UI unnecessarily.
+
+If the backend response currently contains:
+- prediction
+- confidence
+- inference_time_ms
+- timestamp
+
+preserve compatibility unless modification is necessary.
+
+16. PERFORMANCE
+Since the dataset only has 292 images:
+- extract CNN features once
+- cache them locally
+- avoid running ResNet repeatedly during every SVM epoch
+- use batch processing where appropriate
+- use GPU automatically if available, otherwise CPU
+
+Example:
+device = "cuda" if available else "cpu"
+
+Ensure the implementation also works on CPU.
+
+17. PROJECT STRUCTURE
+Keep the code modular.
+
+Prefer something like:
+train_model.py
+train_cnn_svm.py
+cnn_feature_extractor.py
+predict_server.py
+
+Do not duplicate large amounts of code.
+
+Reuse existing:
+- StandardScaler
+- LinearSVM
+- metrics
+- dataset loading
+where appropriate.
+
+18. DOCUMENTATION
+Update the project documentation to clearly explain:
+
+Current model:
+Image
+→ handcrafted features
+→ StandardScaler
+→ Linear SVM
+
+New model:
+Image
+→ ImageNet-pretrained ResNet-18
+→ 512 deep features
+→ StandardScaler
+→ Linear SVM
+
+Hybrid:
+Image
+→ handcrafted features + ResNet-18 features
+→ 650 features
+→ StandardScaler
+→ Linear SVM
+
+Explicitly state:
+"ResNet-18 was pretrained on ImageNet-1K. It was NOT pretrained on Leishmaniasis images."
+
+Also explain that the CNN is being used as a frozen feature extractor rather than being trained end-to-end.
+
+19. EXPERIMENT REPORT
+At the end of training, print a clear table:
+
+Model | Features | Accuracy | Precision | Recall | F1 | Specificity
+------------------------------------------------------------------
+Handcrafted + SVM | 138 | ...
+CNN + SVM | 512 | ...
+Hybrid + SVM | 650 | ...
+
+Also report 5-fold CV results.
+
+20. IMPORTANT VALIDATION
+Before making any changes:
+- inspect the existing project structure
+- inspect train_model.py
+- inspect predict_server.py
+- inspect the existing model serialization
+- inspect the frontend API expectations
+
+Do not blindly overwrite existing code.
+
+First understand the existing implementation, then integrate the CNN-SVM pipeline cleanly.
+
+After implementation:
+1. Run the existing model and verify it still works.
+2. Train CNN-SVM.
+3. Train Hybrid model.
+4. Run all evaluation metrics.
+5. Test inference with a real image.
+6. Verify the frontend still receives the expected response.
+7. Report exactly which files were created/modified.
+8. Report any dependency changes.
+9. Report the final results honestly.
+
+Do not fabricate results. If a model performs worse than the existing 91.23% test accuracy, report that clearly.

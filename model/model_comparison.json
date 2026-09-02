@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-08-31T20:39:32",
+  "training_time_seconds": 2289.64,
+  "data_augmentation": {
+    "augmentation": true,
+    "original_train_size": 235,
+    "augmented_train_size": 1410,
+    "augmentation_factor": "5x (flip_H, flip_V, rot90, jitter, flip+rot180)",
+    "test_size": 57,
+    "note": "Only training images were augmented. Test set uses original images only."
+  },
+  "baseline_model": "Model A: Handcrafted + SVM (v1.0)",
+  "best_model": "Model C: Hybrid + SVM (Augmented)",
+  "best_model_overfitting": false,
+  "models": {
+    "Model A: Handcrafted + SVM": {
+      "feature_count": 138,
+      "best_C": 0.01,
+      "best_lr": 0.01,
+      "test_accuracy": 0.9122807017543859,
+      "test_f1": 0.8979591836734693,
+      "test_precision": 1.0,
+      "test_recall": 0.8148148148148148,
+      "test_specificity": 1.0,
+      "train_accuracy": 0.9702127659574468,
+      "cv_accuracy_mean": 0.9211494252873564,
+      "cv_accuracy_std": 0.02093847822847945,
+      "cv_f1_mean": 0.9185330912025828,
+      "is_overfitting": false,
+      "overfit_gap": 0.04906334067009033
+    },
+    "Model B: CNN (ResNet-18) + SVM": {
+      "feature_count": 512,
+      "best_C": 0.01,
+      "best_lr": 0.01,
+      "test_accuracy": 0.9824561403508771,
+      "test_f1": 0.9818181818181818,
+      "test_precision": 0.9642857142857143,
+      "test_recall": 1.0,
+      "test_specificity": 0.9666666666666667,
+      "train_accuracy": 1.0,
+      "cv_accuracy_mean": 0.9249425287356322,
+      "cv_accuracy_std": 0.039339237886220194,
+      "cv_f1_mean": 0.9213584072851553,
+      "is_overfitting": true,
+      "overfit_gap": 0.07505747126436779
+    },
+    "Model C: Hybrid + SVM (Augmented)": {
+      "feature_count": 650,
+      "best_C": 0.01,
+      "best_lr": 0.001,
+      "test_accuracy": 1.0,
+      "test_f1": 1.0,
+      "test_precision": 1.0,
+      "test_recall": 1.0,
+      "test_specificity": 1.0,
+      "train_accuracy": 1.0,
+      "cv_accuracy_mean": 0.9589655172413794,
+      "cv_accuracy_std": 0.008042692268752167,
+      "cv_f1_mean": 0.9578557330281467,
+      "is_overfitting": false,
+      "overfit_gap": 0.04103448275862065
+    }
+  }
+}

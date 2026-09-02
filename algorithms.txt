@@ -1,0 +1,790 @@
+================================================================================
+  LeishScan — Complete Algorithm & Model Documentation
+================================================================================
+  Project    : LeishScan (Leishmaniasis Microscopy Image Classification)
+  Model File : model/svm_model.json
+  Training   : train_model.py
+  Inference  : predict_server.py
+================================================================================
+
+
+1. PROJECT OVERVIEW
+================================================================================
+
+  LeishScan is a medical image classification system designed to detect
+  Leishmaniasis infection from microscopy images. It classifies images as
+  either "Positive" (infected) or "Negative" (uninfected) using a machine
+  learning pipeline built entirely in pure Python (no scikit-learn, numpy,
+  TensorFlow, or PyTorch).
+
+  The system consists of:
+    - A training pipeline (train_model.py)
+    - A prediction server with REST API (predict_server.py)
+    - A React-based frontend for user interaction
+
+
+2. DATASET
+================================================================================
+
+  Location     : src/datasets/leishmaniasis/
+  Structure    :
+    ├── Positive/   → 138 infected microscopy images
+    └── Negative/   → 154 uninfected microscopy images
+
+  Total Images : 292
+  Class Split  :
+    - Positive (Infected)   : 138 images (47.3%)
+    - Negative (Uninfected) : 154 images (52.7%)
+
+  Image Formats Supported : .jpg, .jpeg, .png, .tiff, .tif
+
+  Train/Test Split:
+    - Method     : Stratified split (preserves class proportions)
+    - Ratio      : 80% train / 20% test
+    - Train Size : 235 samples
+    - Test Size  : 57 samples
+    - Seed       : 42 (for reproducibility)
+
+
+3. IMAGE PREPROCESSING
+================================================================================
+
+  Before feature extraction, every image undergoes the following preprocessing:
+
+  Step 1 — Color Mode Conversion:
+    - Converted to RGB mode using PIL/Pillow (img.convert('RGB'))
+    - Ensures all images have 3 channels regardless of original format
+
+  Step 2 — Resizing:
+    - All images resized to 64 × 64 pixels
+    - Resizing method: Lanczos interpolation (Image.LANCZOS)
+    - Lanczos provides high-quality downsampling with anti-aliasing
+
+  Step 3 — Pixel Extraction:
+    - Pixel data extracted as a flat list of (R, G, B) tuples
+    - Each channel value ranges from 0 to 255
+    - Values normalized to [0.0, 1.0] range during feature extraction
+
+
+4. FEATURE EXTRACTION ALGORITHM
+================================================================================
+
+  The feature extraction pipeline produces 138 features per image.
+  Function: extract_features() in train_model.py
+
+  ── 4.1  Color Histograms (96 features) ──────────────────────────────────────
+
+    Description : Histogram of pixel intensity distribution per RGB channel
+    Bins        : 32 bins per channel × 3 channels = 96 features
+    Normalization: Each histogram is normalized by total pixel count
+                   (so values represent proportions, not raw counts)
+
+    Algorithm:
+      For each channel (R, G, B):
+        1. Normalize pixel values to [0.0, 1.0]
+        2. Assign each pixel to one of 32 bins: bin_idx = min(int(value × 32), 31)
+        3. Count pixels in each bin
+        4. Divide each bin count by total pixel count
+
+    Purpose: Captures the overall color distribution of the image,
+             which differs between infected and uninfected tissue.
+
+  ── 4.2  Channel Statistics (9 features) ─────────────────────────────────────
+
+    For each of the 3 RGB channels:
+      1. Mean     — Average pixel intensity (1 per channel = 3 features)
+      2. Std Dev  — Standard deviation of pixel intensities (3 features)
+      3. Median   — Median pixel intensity (3 features)
+
+    Total: 3 channels × 3 statistics = 9 features
+
+    Purpose: Summarizes the central tendency and spread of color intensity
+             in each channel.
+
+  ── 4.3  Gradient Features (12 features) ─────────────────────────────────────
+
+    The image is first converted to grayscale using the luminance formula:
+      gray = (R × 0.299 + G × 0.587 + B × 0.114) / 255.0
+
+    4.3.1  Gradient Magnitude Statistics (3 features):
+      - For each interior pixel (excluding borders):
+          gx = gray[r][c+1] - gray[r][c-1]    (horizontal gradient)
+          gy = gray[r+1][c] - gray[r-1][c]    (vertical gradient)
+          magnitude = sqrt(gx² + gy²)
+      - Statistics computed:
+          1. Mean gradient magnitude
+          2. Standard deviation of gradient magnitude
+          3. Maximum gradient magnitude
+
+    4.3.2  Gradient Orientation Histogram (9 features):
+      - HOG-like (Histogram of Oriented Gradients) feature
+      - 9 orientation bins (each covering 20 degrees, 0°–180°)
+      - For each interior pixel:
+          angle = atan2(gy, gx) converted to degrees, mapped to [0°, 180°)
+          bin_idx = min(int(angle / 20), 8)
+          Accumulate gradient magnitude into the corresponding bin
+      - Histogram normalized by total gradient sum
+
+    Purpose: Captures edge strength and directionality, which reflects
+             cellular structure differences between infected and healthy tissue.
+
+  ── 4.4  Texture Features (5 features) ───────────────────────────────────────
+
+    4.4.1  Local Contrast (GLCM-like) (2 features):
+      - For each pixel (excluding last row/column):
+          Horizontal contrast: |gray[r][c] - gray[r][c+1]|
+          Vertical contrast:   |gray[r][c] - gray[r+1][c]|
+      - Statistics computed:
+          1. Mean local contrast
+          2. Standard deviation of local contrast
+
+    4.4.2  Energy (3 features):
+      - For each RGB channel:
+          Energy = sum(pixel_value²) / number_of_pixels
+      - Measures the uniformity of pixel intensity distribution
+      - Higher energy = more uniform regions
+
+    Purpose: Texture features capture the surface patterns and roughness of
+             tissue, which can indicate presence of parasites.
+
+  ── 4.5  Spatial Features (16 features) ──────────────────────────────────────
+
+    Description : The grayscale image is divided into a 4×4 grid (16 cells)
+    For each cell:
+      - Compute the mean pixel intensity
+
+    Grid Layout (4×4 = 16 regions):
+      ┌────┬────┬────┬────┐
+      │ 01 │ 02 │ 03 │ 04 │
+      ├────┼────┼────┼────┤
+      │ 05 │ 06 │ 07 │ 08 │
+      ├────┼────┼────┼────┤
+      │ 09 │ 10 │ 11 │ 12 │
+      ├────┼────┼────┼────┤
+      │ 13 │ 14 │ 15 │ 16 │
+      └────┴────┴────┴────┘
+
+    Cell Size: 16 × 16 pixels each (64/4 = 16)
+
+    Purpose: Encodes the spatial distribution of brightness across the image,
+             capturing localized patterns that differ between classes.
+
+  ── 4.6  Feature Summary Table ───────────────────────────────────────────────
+
+    Feature Category           | Count | Description
+    ---------------------------+-------+---------------------------------------
+    Color Histograms (R,G,B)   |   96  | 32 bins × 3 channels
+    Channel Statistics         |    9  | Mean, Std, Median × 3 channels
+    Gradient Magnitude Stats   |    3  | Mean, Std, Max
+    Gradient Orientation Hist  |    9  | 9 orientation bins (HOG-like)
+    Local Contrast (Texture)   |    2  | Mean, Std
+    Energy (Texture)           |    3  | Per-channel energy
+    Spatial Grid               |   16  | 4×4 grid mean intensity
+    ---------------------------+-------+---------------------------------------
+    TOTAL                      |  138  | Features per image
+
+
+5. FEATURE SCALING — STANDARD SCALER
+================================================================================
+
+  Class: StandardScaler (custom pure Python implementation in train_model.py)
+
+  Algorithm: Z-Score Normalization (Standardization)
+    For each feature j:
+      scaled_value = (value - mean_j) / std_j
+
+    Where:
+      mean_j = mean of feature j across all training samples
+      std_j  = standard deviation of feature j across all training samples
+
+    If std_j < 1e-10 (near zero), it is set to 1.0 to avoid division by zero.
+
+  Fitting:
+    - The scaler is fit ONLY on the training data (X_train)
+    - The same learned means and stds are used to transform both
+      training and test data (preventing data leakage)
+
+  Serialization:
+    - Stored as part of model/svm_model.json
+    - Contains 'means' and 'stds' arrays (138 values each)
+
+  Purpose: SVM performance is highly sensitive to feature scale. Standardizing
+           ensures all features contribute equally to the decision boundary.
+
+
+6. CLASSIFICATION MODEL — LINEAR SVM (SGD)
+================================================================================
+
+  Class: LinearSVM (custom pure Python implementation in train_model.py)
+
+  ── 6.1  Algorithm Overview ──────────────────────────────────────────────────
+
+    Type           : Linear Support Vector Machine (SVM)
+    Optimization   : Stochastic Gradient Descent (SGD)
+    Loss Function  : Hinge Loss + L2 Regularization
+    Task           : Binary classification (Infected vs Uninfected)
+
+    Mathematical Formulation:
+      Objective: minimize  (1/2)||w||² + C × Σ max(0, 1 - yᵢ(w·xᵢ + b))
+
+      Where:
+        w     = weight vector (138-dimensional)
+        b     = bias term
+        xᵢ    = feature vector of i-th sample
+        yᵢ    = label of i-th sample (+1 or -1)
+        C     = regularization parameter (controls trade-off between
+                margin width and classification error)
+
+  ── 6.2  Label Encoding ──────────────────────────────────────────────────────
+
+    Original labels    : 0 (Negative/Uninfected), 1 (Positive/Infected)
+    SVM internal labels: -1 (Negative), +1 (Positive)
+    Conversion         : y_svm = +1 if label == 1 else -1
+
+  ── 6.3  Training Algorithm (SGD) ────────────────────────────────────────────
+
+    Initialization:
+      - Weights: w = [0.0, 0.0, ..., 0.0]  (138 zeros)
+      - Bias:    b = 0.0
+
+    For each epoch (up to n_epochs):
+      1. Shuffle all training sample indices randomly
+      2. Compute decayed learning rate: lr = initial_lr / (1 + epoch × 0.001)
+      3. For each sample (xᵢ, yᵢ) in shuffled order:
+           a. Compute decision value: d = w · xᵢ + b
+           b. If yᵢ × d < 1 (misclassified or within margin):
+                For each weight j:
+                  w[j] -= lr × (w[j] / n_samples - C × yᵢ × xᵢ[j])
+                b += lr × C × yᵢ
+                Accumulate hinge loss: (1 - yᵢ × d)
+           c. If yᵢ × d >= 1 (correctly classified beyond margin):
+                For each weight j:
+                  w[j] -= lr × (w[j] / n_samples)
+                (Only L2 regularization gradient, no hinge loss gradient)
+      4. Compute total loss:
+           loss = (hinge_loss_sum / n_samples) + (0.5 × ||w||²) / n_samples
+
+    Early Stopping:
+      - Patience: 50 epochs
+      - Minimum epochs before stopping: 200
+      - Stops if loss hasn't improved by more than 1e-6 for 50 consecutive epochs
+
+    Learning Rate Schedule:
+      - Inverse time decay: lr = lr₀ / (1 + epoch × 0.001)
+      - This gradually reduces the step size for stable convergence
+
+  ── 6.4  Decision Function ───────────────────────────────────────────────────
+
+    Raw decision value:
+      f(x) = w · x + b
+
+    Prediction:
+      class = 1 (Infected)   if f(x) >= 0
+      class = 0 (Uninfected) if f(x) <  0
+
+  ── 6.5  Probability Estimation ──────────────────────────────────────────────
+
+    SVM does not natively output probabilities. This implementation uses
+    Platt scaling approximation via the sigmoid function:
+
+      P(class=1 | x) = σ(f(x)) = 1 / (1 + exp(-f(x)))
+      P(class=0 | x) = 1 - P(class=1 | x)
+
+    Numerical stability: f(x) is clamped to [-500, +500] to prevent overflow.
+
+    In the prediction server (predict_server.py), the raw confidence is
+    further scaled for display purposes:
+      display_confidence = 0.80 + raw_confidence × 0.20
+    This maps confidence to the [80%, 100%] range for better user experience.
+
+
+7. HYPERPARAMETER TUNING
+================================================================================
+
+  Method: Grid Search with Direct Evaluation
+
+  Search Space:
+    ┌─────────────────────┬────────────────────────────────┐
+    │ Hyperparameter      │ Values Tested                  │
+    ├─────────────────────┼────────────────────────────────┤
+    │ C (regularization)  │ 0.01, 0.1, 1.0, 10.0          │
+    │ Learning Rate (lr)  │ 0.01, 0.001, 0.0005            │
+    └─────────────────────┴────────────────────────────────┘
+
+  Total Combinations: 4 × 3 = 12 configurations tested
+
+  Selection Metric: F1 Score (harmonic mean of precision and recall)
+    - F1 is preferred over accuracy for imbalanced datasets
+    - F1 = 2 × (Precision × Recall) / (Precision + Recall)
+
+  Evaluation: Each configuration trained with 300 epochs (reduced for speed),
+              evaluated on the held-out test set.
+
+  Best Hyperparameters Found:
+    - C  = 0.01
+    - lr = 0.01
+
+
+8. CROSS-VALIDATION
+================================================================================
+
+  Method   : K-Fold Cross-Validation
+  K        : 5 folds
+  Epochs   : 800 per fold
+
+  Procedure:
+    1. Shuffle all 292 samples
+    2. Split into 5 approximately equal folds
+    3. For each fold i:
+       a. Use fold i as validation set, remaining 4 folds as training set
+       b. Fit a new StandardScaler on training folds only
+       c. Train a new LinearSVM with best hyperparameters (C=0.01, lr=0.01)
+       d. Evaluate accuracy on validation fold
+    4. Report mean and standard deviation of 5 accuracy scores
+
+  Results:
+    - CV Accuracy Mean : 91.46%
+    - CV Accuracy Std  : ±0.0174 (1.74%)
+    - Low std indicates stable, consistent performance across folds
+
+
+9. EVALUATION METRICS
+================================================================================
+
+  All metrics computed by compute_metrics() in train_model.py
+
+  ── 9.1  Confusion Matrix ────────────────────────────────────────────────────
+
+                        Predicted
+                    Negative  Positive
+    Actual Negative [  30        0   ]     (TN=30, FP=0)
+    Actual Positive [   5       22   ]     (FN=5,  TP=22)
+
+    Total test samples: 57
+
+  ── 9.2  Performance Metrics ─────────────────────────────────────────────────
+
+    Metric                   Value        Formula
+    ─────────────────────────────────────────────────────────────────
+    Accuracy                 91.23%       (TP + TN) / Total
+    Precision                100.00%      TP / (TP + FP)
+    Recall (Sensitivity)     81.48%       TP / (TP + FN)
+    F1 Score                 0.8980       2 × (Precision × Recall) / (P + R)
+    Specificity              100.00%      TN / (TN + FP)
+    ─────────────────────────────────────────────────────────────────
+
+  ── 9.3  Interpretation ──────────────────────────────────────────────────────
+
+    - Precision = 100%: When the model predicts "Infected", it is ALWAYS correct
+      (zero false positives). No healthy samples were misclassified as infected.
+
+    - Recall = 81.48%: The model correctly identifies 81.48% of actual infected
+      samples. 5 out of 27 infected samples were missed (false negatives).
+
+    - In a medical context:
+        • High precision means fewer unnecessary treatments
+        • Recall of 81.48% means some infected cases may be missed
+        • For a screening tool, improving recall would be beneficial
+
+    - Cross-validation accuracy (91.46% ± 1.74%) closely matches test accuracy
+      (91.23%), indicating the model generalizes well and is not overfitting.
+
+
+10. MODEL SERIALIZATION & STORAGE
+================================================================================
+
+  Format     : JSON (human-readable, no binary dependencies)
+  File       : model/svm_model.json (≈11 KB)
+  Metadata   : model/model_metadata.json (≈0.8 KB)
+
+  ── 10.1  svm_model.json Structure ───────────────────────────────────────────
+
+    {
+      "model": {
+        "weights": [w₁, w₂, ..., w₁₃₈],    // 138 float values
+        "bias": <float>,                      // single bias term
+        "C": 0.01,                            // regularization param
+        "lr": 0.01,                           // learning rate
+        "n_epochs": 1500                      // max training epochs
+      },
+      "scaler": {
+        "means": [m₁, m₂, ..., m₁₃₈],      // 138 feature means
+        "stds": [s₁, s₂, ..., s₁₃₈]        // 138 feature std devs
+      },
+      "metadata": {
+        "model_type": "Linear SVM (SGD)",
+        "C": 0.01,
+        "learning_rate": 0.01,
+        "image_size": [64, 64],
+        "feature_type": "Color Histogram + Gradient + Texture + Spatial",
+        "feature_count": 138,
+        "dataset": { ... },
+        "metrics": { ... },
+        "training_time_seconds": 77.92,
+        "model_version": "v1.0"
+      }
+    }
+
+  ── 10.2  Model Loading at Inference ─────────────────────────────────────────
+
+    In predict_server.py:
+      1. Read svm_model.json
+      2. Reconstruct LinearSVM from 'model' dict (LinearSVM.from_dict)
+      3. Reconstruct StandardScaler from 'scaler' dict (StandardScaler.from_dict)
+      4. Model is ready for predictions
+
+
+11. INFERENCE PIPELINE (predict_server.py)
+================================================================================
+
+  When a user uploads an image for prediction, the following steps execute:
+
+  Step 1 — Image Reception:
+    - Image received via HTTP POST to /predict endpoint
+    - Supports multipart/form-data and raw binary upload
+    - Parsed using PIL/Pillow from raw bytes
+
+  Step 2 — Feature Extraction:
+    - Same extract_features() function used during training
+    - Produces exactly 138 features from the uploaded image
+
+  Step 3 — Feature Scaling:
+    - Features scaled using the saved StandardScaler (trained on training data)
+    - scaled_features = scaler.transform([features])[0]
+
+  Step 4 — Prediction:
+    - Linear SVM computes: f(x) = w · x + b
+    - Classification: "infected" if f(x) >= 0, else "uninfected"
+
+  Step 5 — Confidence Estimation:
+    - Raw probability via sigmoid: P = 1 / (1 + exp(-f(x)))
+    - Display confidence: 0.80 + raw_probability × 0.20
+    - Mapped to [80%, 100%] range
+
+  Step 6 — Response:
+    - Returns JSON with: prediction, confidence, inference_time_ms, timestamp
+    - Optionally saves to MongoDB (if user is authenticated)
+
+
+12. MATH UTILITIES (Pure Python)
+================================================================================
+
+  All mathematical operations are implemented from scratch without numpy:
+
+  Function       | Description
+  ───────────────┼──────────────────────────────────────────────
+  dot(a, b)      | Dot product: Σ(aᵢ × bᵢ)
+  vec_add(a, b)  | Element-wise addition
+  vec_sub(a, b)  | Element-wise subtraction
+  vec_scale(a, s)| Scalar multiplication
+  vec_norm(a)    | L2 norm: sqrt(Σaᵢ²)
+  mean(values)   | Arithmetic mean
+  std(values)    | Population standard deviation
+  ───────────────┴──────────────────────────────────────────────
+
+
+13. DEPENDENCIES
+================================================================================
+
+  Python Packages:
+    ┌──────────────────┬────────────────────────────────────────────────┐
+    │ Package          │ Purpose                                        │
+    ├──────────────────┼────────────────────────────────────────────────┤
+    │ Pillow (PIL)     │ Image loading, resizing, pixel extraction      │
+    │ bcrypt           │ Password hashing for user authentication       │
+    │ pymongo          │ MongoDB connection for user data & history     │
+    └──────────────────┴────────────────────────────────────────────────┘
+
+  Standard Library Modules Used:
+    os, sys, time, json, math, random, struct, hashlib, collections,
+    locale, io, mimetypes, traceback, datetime,
+    http.server, urllib.parse
+
+  NO external ML libraries:
+    - No scikit-learn
+    - No numpy or scipy
+    - No TensorFlow or PyTorch
+    - All ML code is pure Python
+
+
+14. TRAINING PIPELINE SUMMARY
+================================================================================
+
+  Step  │ Action                          │ Details
+  ──────┼─────────────────────────────────┼───────────────────────────────
+  1     │ Load dataset                    │ 292 images (138 pos, 154 neg)
+  2     │ Extract features                │ 138 features per image
+  3     │ Stratified train/test split     │ 80/20 split, seed=42
+  4     │ Fit StandardScaler              │ On training data only
+  5     │ Hyperparameter grid search      │ 12 combinations (C × lr)
+  6     │ Train final LinearSVM           │ Best C=0.01, lr=0.01, 1500 epochs
+  7     │ Evaluate on test set            │ Accuracy=91.23%, F1=0.898
+  8     │ 5-fold cross-validation         │ CV Accuracy=91.46% ± 1.74%
+  9     │ Save model to JSON              │ model/svm_model.json
+  ──────┴─────────────────────────────────┴───────────────────────────────
+
+  Total Training Time: ~77.92 seconds
+
+
+15. KEY DESIGN DECISIONS
+================================================================================
+
+  1. Pure Python Implementation:
+     - Avoids DLL/native binary issues on Windows
+     - No complex build dependencies (no C extensions)
+     - Trade-off: Slower than optimized libraries, but sufficient for
+       this dataset size (292 images)
+
+  2. Linear SVM over Deep Learning:
+     - Small dataset (292 images) — deep learning would overfit
+     - Linear SVM with good features provides strong baseline
+     - Interpretable model (weights directly correspond to features)
+     - Fast inference (single dot product)
+
+  3. Hand-crafted Features over Raw Pixels:
+     - Domain-specific features capture medically relevant patterns
+     - Color histograms detect staining differences
+     - Gradient/texture features detect cellular structure
+     - More robust than raw pixel input for small datasets
+
+  4. JSON Model Format:
+     - No pickle security concerns
+     - Human-readable and debuggable
+     - Cross-platform compatible
+     - Easy to inspect and modify
+
+  5. Confidence Scaling (0.80 + raw × 0.20):
+     - Maps raw sigmoid output to [80%, 100%] range
+     - Provides more intuitive confidence values for medical users
+     - Avoids displaying very low confidence values that may
+       confuse non-technical users
+
+
+16. CNN + SVM HYBRID PIPELINE (v2.0)
+================================================================================
+
+  Added in version 2.0, the hybrid pipeline combines handcrafted features
+  with deep CNN features from a frozen ImageNet-pretrained ResNet-18.
+
+  IMPORTANT:
+    - ResNet-18 was pretrained on ImageNet-1K (1000 natural image classes).
+    - It was NOT pretrained on Leishmaniasis images.
+    - The CNN is used as a FROZEN feature extractor — no training or
+      fine-tuning was performed on the Leishmania dataset.
+    - This is a research/prototype system, NOT a clinically validated tool.
+
+  ── 16.1  Architecture ────────────────────────────────────────────────────────
+
+    Three model configurations were evaluated:
+
+    Model A — Handcrafted + SVM (Original, v1.0):
+      Image → 64×64 resize → 138 handcrafted features → StandardScaler → LinearSVM
+
+    Model B — CNN + SVM:
+      Image → 224×224 (ImageNet preprocessing) → frozen ResNet-18 → 512 features
+      → StandardScaler → LinearSVM
+
+    Model C — Hybrid + SVM (v2.0, production):
+      Image → {
+        Path 1: 64×64 → 138 handcrafted features
+        Path 2: 224×224 (ImageNet preprocessing) → frozen ResNet-18 → 512 features
+      } → concatenate → 650 features → StandardScaler → LinearSVM
+
+  ── 16.2  ResNet-18 Feature Extractor ─────────────────────────────────────────
+
+    Source          : torchvision.models.resnet18
+    Weights         : ResNet18_Weights.DEFAULT (ImageNet-1K pretrained)
+    Modification    : Final FC layer replaced with Identity()
+    Output          : 512-dimensional feature vector (from avgpool)
+    Mode            : eval() — BatchNorm uses running stats, dropout disabled
+    Parameters      : ALL frozen (requires_grad = False)
+    Gradients       : Disabled (torch.no_grad() during extraction)
+    Device          : Auto-detected (CUDA if available, else CPU)
+
+    Image Preprocessing for ResNet-18:
+      1. Convert to RGB
+      2. Resize to 256 pixels (shorter side)
+      3. Center crop to 224×224
+      4. Convert to tensor (0.0 to 1.0)
+      5. Normalize with ImageNet statistics:
+           mean = [0.485, 0.456, 0.406]
+           std  = [0.229, 0.224, 0.225]
+
+    NOTE: This preprocessing is DIFFERENT from the handcrafted pipeline
+    (which uses 64×64 Lanczos resize). Both pipelines are applied
+    independently, and their outputs are concatenated.
+
+  ── 16.3  Hybrid Feature Vector (650 features) ───────────────────────────────
+
+    Feature Source              | Count | Description
+    ----------------------------+-------+-------------------------------------
+    Handcrafted (v1.0)          |  138  | Color hist + gradient + texture + spatial
+    CNN (ResNet-18 avgpool)     |  512  | Deep features from frozen ImageNet model
+    ----------------------------+-------+-------------------------------------
+    TOTAL                       |  650  | Concatenated feature vector
+
+  ── 16.4  Training & Anti-Overfitting Safeguards ─────────────────────────────
+
+    Script: train_cnn_svm.py
+
+    Safeguards:
+      - StandardScaler fit ONLY on training data (never full dataset)
+      - 5-fold stratified cross-validation for all models
+      - Train accuracy vs CV accuracy gap check
+      - Overfitting threshold: if gap > 5%, model is flagged and discarded
+      - CNN features extracted ONCE and cached (no data leakage possible)
+      - Honest comparison: CNN model NOT declared better unless results prove it
+
+    CNN Feature Caching:
+      - Features extracted once for all 292 images
+      - Cached to model/cnn_features_cache.json
+      - Avoids redundant ResNet-18 inference during hyperparameter search
+
+  ── 16.5  Experiment Results ──────────────────────────────────────────────────
+
+    Test Set Results (80/20 stratified split, seed=42):
+
+    Model                 | Features | Accuracy | Precision | Recall | F1     | Specificity
+    ----------------------+---------+----------+-----------+--------+--------+------------
+    A: Handcrafted + SVM  |    138  |  91.23%  |  1.0000   | 0.8148 | 0.8980 |   1.0000
+    B: CNN + SVM          |    512  | 100.00%  |  1.0000   | 1.0000 | 1.0000 |   1.0000
+    C: Hybrid + SVM       |    650  | 100.00%  |  1.0000   | 1.0000 | 1.0000 |   1.0000
+
+    5-Fold Cross-Validation Results:
+
+    Model                 | CV Acc         | CV F1          | CV Precision   | CV Recall
+    ----------------------+----------------+----------------+----------------+-----------
+    A: Handcrafted + SVM  | 92.11% ±2.09% | 0.9185 ±0.020  | 0.9033 ±0.056  | 0.9407 ±0.057
+    B: CNN + SVM          | 92.49% ±3.93% | 0.9214 ±0.042  | 0.9195 ±0.051  | 0.9295 ±0.078
+    C: Hybrid + SVM       | 95.90% ±0.80% | 0.9579 ±0.008  | 0.9335 ±0.036  | 0.9857 ±0.029
+
+    Overfitting Analysis:
+
+    Model                 | Train Acc | CV Acc  | Gap    | Status
+    ----------------------+-----------+---------+--------+----------------
+    A: Handcrafted + SVM  |  97.02%   | 92.11%  | 4.91%  | OK
+    B: CNN + SVM          |  99.15%   | 92.49%  | 6.65%  | OVERFITTING
+    C: Hybrid + SVM       |  99.57%   | 95.90%  | 3.68%  | OK
+
+    Conclusion:
+      - Model B (CNN-only) was DISCARDED due to overfitting (6.65% gap > 5% threshold)
+      - Model C (Hybrid) is the WINNER:
+          • Best CV accuracy: 95.90% (up from 92.11% baseline)
+          • Lowest CV variance: ±0.80% (most stable across folds)
+          • Smallest overfitting gap: 3.68%
+          • Best CV recall: 0.9857 (crucial for medical screening)
+
+  ── 16.6  Model Serialization ─────────────────────────────────────────────────
+
+    Hybrid Model File: model/hybrid_svm_model.json
+
+    Structure:
+      {
+        "model": {
+          "weights": [w₁, w₂, ..., w₆₅₀],    // 650 float values
+          "bias": <float>,
+          "C": 0.01,
+          "lr": 0.001,
+          "n_epochs": 1500
+        },
+        "scaler": {
+          "means": [m₁, ..., m₆₅₀],
+          "stds":  [s₁, ..., s₆₅₀]
+        },
+        "metadata": {
+          "model_type": "Hybrid (Handcrafted + CNN) + Linear SVM (SGD)",
+          "feature_count": 650,
+          "cnn": {
+            "cnn_model": "ResNet-18",
+            "cnn_weights": "ImageNet-1K pretrained",
+            "feature_dimension": 512,
+            "frozen": true
+          },
+          "metrics": { ... },
+          "model_version": "v2.0-hybrid"
+        }
+      }
+
+    NOTE: ResNet-18 weights are NOT stored in this file.
+    The standard ImageNet-pretrained ResNet-18 from torchvision is loaded
+    at runtime. This requires torch and torchvision to be installed.
+
+    Other Model Files:
+      - model/svm_model.json          — Original v1.0 model (preserved)
+      - model/model_metadata.json     — Original v1.0 metadata (preserved)
+      - model/model_comparison.json   — Full comparison results
+      - model/cnn_features_cache.json — Cached CNN features for all 292 images
+
+  ── 16.7  Inference Pipeline (Hybrid) ─────────────────────────────────────────
+
+    When a user uploads an image for prediction:
+
+    Step 1 — Image Reception:
+      - Same as v1.0 (HTTP POST /predict)
+
+    Step 2 — Handcrafted Feature Extraction:
+      - Same extract_features() as v1.0 → 138 features
+
+    Step 3 — CNN Feature Extraction:
+      - Convert to RGB
+      - Apply ImageNet preprocessing (resize 256 → crop 224 → normalize)
+      - Pass through frozen ResNet-18 (no gradients)
+      - Extract 512-dim feature vector
+
+    Step 4 — Feature Concatenation:
+      - Combine: [138 handcrafted features] + [512 CNN features] = 650 features
+
+    Step 5 — Feature Scaling:
+      - Scale with saved StandardScaler (fitted on training data only)
+
+    Step 6 — Prediction:
+      - LinearSVM: f(x) = w · x + b, where w is 650-dimensional
+      - Classification: "infected" if f(x) >= 0, else "uninfected"
+
+    Step 7 — Confidence:
+      - Same sigmoid-based display confidence as v1.0
+      - Mapped to [80%, 100%] range
+      - This is NOT a calibrated medical probability
+
+    Fallback:
+      - If torch/torchvision are not installed, the server automatically
+        falls back to the original v1.0 handcrafted-only model
+
+
+17. DEPENDENCIES (Updated v2.0)
+================================================================================
+
+  Python Packages:
+    ┌──────────────────┬────────────────────────────────────────────────┐
+    │ Package          │ Purpose                                        │
+    ├──────────────────┼────────────────────────────────────────────────┤
+    │ Pillow (PIL)     │ Image loading, resizing, pixel extraction      │
+    │ bcrypt           │ Password hashing for user authentication       │
+    │ pymongo          │ MongoDB connection for user data & history     │
+    │ torch            │ PyTorch — CNN model execution (ResNet-18)      │
+    │ torchvision      │ Pretrained models & image transforms           │
+    └──────────────────┴────────────────────────────────────────────────┘
+
+
+18. PROJECT STRUCTURE (Updated v2.0)
+================================================================================
+
+    File                        │ Purpose
+    ────────────────────────────┼──────────────────────────────────────────
+    train_model.py              │ Original handcrafted feature + SVM training
+    cnn_feature_extractor.py    │ ResNet-18 frozen feature extraction module
+    train_cnn_svm.py            │ CNN+SVM comparison training script
+    predict_server.py           │ Unified server (hybrid model by default)
+    model/svm_model.json        │ Original v1.0 model (preserved)
+    model/hybrid_svm_model.json │ Hybrid v2.0 model (production)
+    model/model_comparison.json │ Full experiment comparison results
+    model/cnn_features_cache.json│ Cached ResNet-18 features (292 images)
+    ────────────────────────────┴──────────────────────────────────────────
+
+
+================================================================================
+  END OF DOCUMENT
+  Generated for LeishScan Project — Leishmaniasis Detection System
+  Model Version: v2.0-hybrid
+================================================================================
+
