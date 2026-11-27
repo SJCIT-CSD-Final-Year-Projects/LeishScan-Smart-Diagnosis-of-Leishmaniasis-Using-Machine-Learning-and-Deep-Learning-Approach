@@ -13,7 +13,7 @@ const INFECTED_RECOMMENDATIONS = [
   'Perform confirmatory laboratory tests (PCR, culture, or smear microscopy).',
   'Consider tissue biopsy from lesion border for histopathological examination.',
   'Assess for mucocutaneous or visceral involvement if systemic symptoms are present.',
-  'Begin treatment as per WHO guidelines once confirmed (e.g., Miltefosine, Amphotericin B).',
+  'Begin treatment once confirmed by a specialist (e.g., Miltefosine, Amphotericin B).',
   'Monitor for secondary bacterial infections at lesion sites.',
   'Schedule follow-up appointment within 2 weeks of treatment initiation.',
 ];
@@ -24,6 +24,28 @@ const UNINFECTED_RECOMMENDATIONS = [
   'Evaluate differential diagnoses (fungal infections, tuberculosis, skin cancer).',
   'Monitor the patient for any new lesions or symptom development.',
   'Maintain preventive measures in endemic areas (bed nets, repellents).',
+];
+
+// Preventive measures (shown only for infected cases)
+const INFECTED_PREVENTIVE_MEASURES = [
+  'Use insecticide-treated bed nets (ITNs) during sleep, especially in endemic regions.',
+  'Apply DEET-based or Picaridin insect repellent on exposed skin during dusk and dawn.',
+  'Wear long-sleeved clothing and full-length trousers to minimize sandfly bites.',
+  'Install fine-mesh screens on windows and doors in living quarters.',
+  'Spray residual insecticides (indoor residual spraying — IRS) in and around the home.',
+  'Avoid sleeping outdoors or on the ground, particularly in rural or forested areas.',
+  'Eliminate sandfly breeding sites — clear organic waste, rubble, and animal burrows near dwellings.',
+  'Ensure proper wound hygiene: keep lesions clean, dry, and covered to prevent secondary infections.',
+  'Isolate and treat infected domestic animals (especially dogs) that serve as reservoir hosts.',
+];
+
+// Prescription guidelines (shown only for infected cases)
+const INFECTED_PRESCRIPTIONS = [
+  { drug: 'Miltefosine (Impavido)', dosage: '2.5 mg/kg/day orally (max 150 mg/day) for 28 days', notes: 'First-line oral therapy for cutaneous & visceral Leishmaniasis. Contraindicated in pregnancy.' },
+  { drug: 'Liposomal Amphotericin B (AmBisome)', dosage: '3–5 mg/kg IV total dose over 3–5 days', notes: 'Gold-standard for visceral Leishmaniasis. Preferred in immunocompromised patients.' },
+  { drug: 'Sodium Stibogluconate (Pentostam)', dosage: '20 mg Sb⁵⁺/kg/day IM or IV for 20–28 days', notes: 'Antimonial therapy; monitor cardiac and hepatic function during treatment.' },
+  { drug: 'Paromomycin (Aminosidine)', dosage: '15 mg/kg/day IM for 21 days', notes: 'Cost-effective alternative; often used in combination therapy.' },
+  { drug: 'Fluconazole', dosage: '200 mg orally once daily for 6 weeks', notes: 'Used for cutaneous Leishmaniasis caused by L. major. Off-label use.' },
 ];
 
 function generateReportHTML(result, imageFile) {
@@ -105,28 +127,38 @@ function generateReportHTML(result, imageFile) {
     </ol>
   </div>
 
-  ${isInfected ? `
+${isInfected ? `
   <div class="section">
-    <div class="section-title">Treatment Options (WHO Guidelines)</div>
-    <div class="detail-grid">
-      <div class="detail-item">
-        <div class="detail-label">First-Line</div>
-        <div class="detail-value" style="font-size:14px">Miltefosine (oral) or Pentavalent Antimonials</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Alternative</div>
-        <div class="detail-value" style="font-size:14px">Liposomal Amphotericin B (IV)</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Topical (CL)</div>
-        <div class="detail-value" style="font-size:14px">Paromomycin ointment or Cryotherapy</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Duration</div>
-        <div class="detail-value" style="font-size:14px">28 days typical course</div>
-      </div>
-    </div>
-  </div>` : ''}
+    <div class="section-title" style="color:#B91C1C;">⚕ Preventive Measures</div>
+    <ol>
+      ${INFECTED_PREVENTIVE_MEASURES.map(m => `<li>${m}</li>`).join('\n      ')}
+    </ol>
+  </div>
+
+  <div class="section">
+    <div class="section-title" style="color:#B91C1C;">💊 Prescription Guidelines</div>
+    <p style="font-size:12px;color:#64748B;margin-bottom:12px;">The following medications are commonly prescribed for confirmed Leishmaniasis. Final prescription must be issued by a qualified physician based on species identification, severity, and patient history.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead>
+        <tr style="background:#FEF2F2;">
+          <th style="text-align:left;padding:10px 12px;border-bottom:2px solid #FECACA;color:#991B1B;font-weight:700;">Drug</th>
+          <th style="text-align:left;padding:10px 12px;border-bottom:2px solid #FECACA;color:#991B1B;font-weight:700;">Dosage</th>
+          <th style="text-align:left;padding:10px 12px;border-bottom:2px solid #FECACA;color:#991B1B;font-weight:700;">Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${INFECTED_PRESCRIPTIONS.map((p, i) => `
+        <tr style="background:${i % 2 === 0 ? '#FFFFFF' : '#FFF5F5'};">
+          <td style="padding:10px 12px;border-bottom:1px solid #FEE2E2;font-weight:600;color:#1E293B;">${p.drug}</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #FEE2E2;font-family:monospace;font-size:12px;color:#334155;">${p.dosage}</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #FEE2E2;color:#64748B;font-size:12px;">${p.notes}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+` : ''}
+
+
 
   <div class="disclaimer">
     <strong>⚠ Medical Disclaimer:</strong> This report is generated by an automated diagnostic tool and is intended for screening purposes only. It does not constitute a definitive medical diagnosis. Results must be confirmed through laboratory testing and clinical evaluation by a qualified healthcare professional. Treatment decisions should not be based solely on this report.
@@ -292,26 +324,49 @@ export default function ResultCard({ status, result, error, onReset }) {
           </ul>
         </div>
 
-        {/* Treatment info (infected only) */}
+        {/* Preventive Measures — infected only */}
         {isInfected && (
-          <div className="bg-danger/5 border border-danger/10 rounded-xl p-4 space-y-2">
-            <h4 className="text-xs font-bold text-danger flex items-center gap-1.5 uppercase tracking-wider">
-              <Pill className="w-3.5 h-3.5" />
-              Suggested Treatment (WHO)
+          <div className="space-y-3">
+            <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
+              <Shield className="w-4 h-4 text-amber-400" />
+              Preventive Measures
             </h4>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { label: 'First-Line', value: 'Miltefosine (oral)' },
-                { label: 'Alternative', value: 'Amphotericin B (IV)' },
-              ].map((t, i) => (
-                <div key={i} className="text-xs">
-                  <span className="text-white/60">{t.label}: </span>
-                  <span className="font-medium text-white">{t.value}</span>
+            <ul className="space-y-2">
+              {INFECTED_PREVENTIVE_MEASURES.slice(0, 5).map((m, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs text-white/70 leading-relaxed">
+                  <span className="mt-0.5 w-4 h-4 shrink-0 rounded-full flex items-center justify-center text-[10px] font-bold text-white bg-amber-500/80">
+                    {i + 1}
+                  </span>
+                  {m}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Prescription Guidelines — infected only */}
+        {isInfected && (
+          <div className="space-y-3">
+            <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
+              <Pill className="w-4 h-4 text-rose-400" />
+              Prescription Guidelines
+            </h4>
+            <p className="text-[10px] text-white/40 leading-relaxed -mt-1">
+              The following medications are commonly used for confirmed Leishmaniasis.
+              Final prescription must be issued by a qualified physician.
+            </p>
+            <div className="space-y-2">
+              {INFECTED_PRESCRIPTIONS.map((rx, i) => (
+                <div key={i} className="bg-white/[0.04] border border-white/10 rounded-lg p-3 space-y-1">
+                  <p className="text-xs font-semibold text-rose-300">{rx.drug}</p>
+                  <p className="text-[11px] text-white/70 font-mono">{rx.dosage}</p>
+                  <p className="text-[10px] text-white/45 leading-relaxed">{rx.notes}</p>
                 </div>
               ))}
             </div>
           </div>
         )}
+
 
         {/* Nearest hospital prompt */}
         <div className="flex items-center gap-2 p-3 bg-primary/5 border border-primary/10 rounded-lg">

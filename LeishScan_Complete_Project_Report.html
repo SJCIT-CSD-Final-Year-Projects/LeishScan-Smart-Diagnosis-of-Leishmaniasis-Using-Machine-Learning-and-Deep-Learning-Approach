@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeishScan — Complete Project Report</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --primary: #1A6B3C;
+      --primary-dark: #0a3d1f;
+      --accent: #0D7377;
+      --text: #1a1a2e;
+      --text-muted: #555;
+      --bg: #ffffff;
+      --surface: #f8faf9;
+      --border: #e0e5e2;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.7;
+      font-size: 13.5px;
+    }
+
+    /* ─── PRINT STYLES ─── */
+    @media print {
+      body { font-size: 11.5px; line-height: 1.6; }
+      .page-break { page-break-before: always; }
+      .no-break { page-break-inside: avoid; }
+      .cover-page { page-break-after: always; }
+      table { font-size: 10.5px; }
+      h1 { font-size: 22px; }
+      h2 { font-size: 17px; }
+      h3 { font-size: 14px; }
+      .toc { page-break-after: always; }
+    }
+
+    /* ─── COVER PAGE ─── */
+    .cover-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 40%, var(--accent) 100%);
+      color: white;
+      text-align: center;
+      padding: 60px 40px;
+    }
+
+    .cover-page .logo {
+      font-size: 18px;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      font-weight: 300;
+      margin-bottom: 20px;
+      opacity: 0.7;
+    }
+
+    .cover-page h1 {
+      font-size: 52px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      letter-spacing: -1px;
+    }
+
+    .cover-page .subtitle {
+      font-size: 20px;
+      font-weight: 300;
+      opacity: 0.85;
+      margin-bottom: 40px;
+      max-width: 600px;
+    }
+
+    .cover-page .meta-info {
+      margin-top: 60px;
+      font-size: 14px;
+      opacity: 0.7;
+      line-height: 2;
+    }
+
+    .cover-page .meta-info strong {
+      font-weight: 600;
+      opacity: 1;
+    }
+
+    .cover-page .divider {
+      width: 80px;
+      height: 3px;
+      background: rgba(255,255,255,0.4);
+      margin: 30px auto;
+      border-radius: 2px;
+    }
+
+    /* ─── CONTENT ─── */
+    .content {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 50px 40px;
+    }
+
+    /* ─── TABLE OF CONTENTS ─── */
+    .toc {
+      padding: 50px 40px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .toc h2 {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 30px;
+      padding-bottom: 12px;
+      border-bottom: 3px solid var(--primary);
+    }
+
+    .toc ol {
+      list-style: none;
+      counter-reset: toc-counter;
+    }
+
+    .toc ol li {
+      counter-increment: toc-counter;
+      padding: 10px 0;
+      border-bottom: 1px dotted var(--border);
+      font-size: 14px;
+    }
+
+    .toc ol li::before {
+      content: counter(toc-counter) ".";
+      font-weight: 700;
+      color: var(--primary);
+      margin-right: 12px;
+      min-width: 28px;
+      display: inline-block;
+    }
+
+    .toc ol li a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .toc ol li a:hover {
+      color: var(--primary);
+    }
+
+    /* ─── HEADINGS ─── */
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 40px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 3px solid var(--primary);
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 32px 0 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--accent);
+      margin: 24px 0 8px;
+    }
+
+    p {
+      margin-bottom: 12px;
+      text-align: justify;
+    }
+
+    /* ─── TABLES ─── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 13px;
+    }
+
+    table th {
+      background: var(--primary-dark);
+      color: white;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table tr:nth-child(even) td {
+      background: var(--surface);
+    }
+
+    table.compact td, table.compact th {
+      padding: 7px 12px;
+    }
+
+    /* ─── CODE BLOCKS ─── */
+    code {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      background: var(--surface);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    pre {
+      background: #1a1a2e;
+      color: #e0e0e0;
+      padding: 16px 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      margin: 12px 0 20px;
+    }
+
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* ─── LISTS ─── */
+    ul, ol {
+      margin: 8px 0 16px 24px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* ─── HIGHLIGHTS / CALLOUTS ─── */
+    .callout {
+      background: var(--surface);
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      margin: 16px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .callout.warning {
+      border-left-color: #e67e22;
+      background: #fef9f3;
+    }
+
+    .callout.info {
+      border-left-color: var(--accent);
+      background: #f0fafa;
+    }
+
+    .callout strong {
+      color: var(--primary-dark);
+    }
+
+    /* ─── FIGURE / DIAGRAM PLACEHOLDER ─── */
+    .figure {
+      text-align: center;
+      margin: 24px 0;
+    }
+
+    .figure img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .figure .caption {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* ─── SECTION NUMBER ─── */
+    .section-num {
+      color: var(--primary);
+      font-weight: 800;
+      margin-right: 8px;
+    }
+
+    /* ─── CONFUSION MATRIX ─── */
+    .cm-table td, .cm-table th {
+      text-align: center;
+      min-width: 90px;
+    }
+
+    .cm-positive { background: #d4edda !important; font-weight: 700; color: #155724; }
+    .cm-negative { background: #f8d7da !important; font-weight: 700; color: #721c24; }
+
+    /* ─── ARCHITECTURE FLOW ─── */
+    .flow-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 20px 0;
+      font-size: 13px;
+    }
+
+    .flow-box {
+      background: var(--primary);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .flow-arrow {
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .badge.accent { background: var(--accent); }
+    .badge.success { background: #27ae60; }
+    .badge.warning { background: #e67e22; }
+    .badge.danger { background: #c0392b; }
+
+    footer.report-footer {
+      text-align: center;
+      padding: 30px;
+      color: var(--text-muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--  COVER PAGE                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="cover-page">
+  <div class="logo">Major Project Report</div>
+  <h1>🔬 LeishScan</h1>
+  <p class="subtitle">
+    AI-Powered Leishmaniasis Detection Using Hybrid CNN–SVM Classification on Microscopy Images
+  </p>
+  <div class="divider"></div>
+  <p style="font-size:16px; opacity:0.9; font-weight:500;">
+    A Full-Stack Web Application for Automated Parasitological Diagnosis
+  </p>
+
+  <div class="meta-info">
+    <strong>Academic Year:</strong> 2025–2026<br/>
+    <strong>Project Type:</strong> Major Project / Final Year Capstone<br/>
+    <strong>Domain:</strong> Machine Learning · Medical Image Analysis · Web Development<br/>
+    <strong>Date:</strong> September 2026<br/>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--  TABLE OF CONTENTS                                             -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="toc page-break">
+  <h2>Table of Contents</h2>
+  <ol>
+    <li><a href="#abstract">Abstract</a></li>
+    <li><a href="#introduction">Introduction</a></li>
+    <li><a href="#problem-statement">Problem Statement</a></li>
+    <li><a href="#objectives">Objectives</a></li>
+    <li><a href="#literature-survey">Literature Survey</a></li>
+    <li><a href="#tech-stack">Technology Stack</a></li>
+    <li><a href="#system-architecture">System Architecture</a></li>
+    <li><a href="#dataset">Dataset Description</a></li>
+    <li><a href="#data-augmentation">Data Augmentation</a></li>
+    <li><a href="#feature-extraction">Feature Extraction</a></li>
+    <li><a href="#model-training">Model Training &amp; Algorithms</a></li>
+    <li><a href="#model-comparison">Model Comparison &amp; Results</a></li>
+    <li><a href="#frontend">Frontend — React Web Application</a></li>
+    <li><a href="#backend">Backend — Prediction Server &amp; API</a></li>
+    <li><a href="#database">Database — MongoDB Atlas</a></li>
+    <li><a href="#deployment">Deployment &amp; Usage</a></li>
+    <li><a href="#project-structure">Project File Structure</a></li>
+    <li><a href="#screenshots">Key Features Summary</a></li>
+    <li><a href="#limitations">Limitations &amp; Future Scope</a></li>
+    <li><a href="#conclusion">Conclusion</a></li>
+    <li><a href="#references">References</a></li>
+  </ol>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--  REPORT BODY                                                   -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="content">
+
+<!-- ─── 1. ABSTRACT ─── -->
+<h1 id="abstract"><span class="section-num">1.</span> Abstract</h1>
+<p>
+  <strong>LeishScan</strong> is an AI-powered full-stack web application designed to detect Leishmaniasis — a neglected tropical parasitic disease — from microscopy images of cell samples. The system combines a <strong>React 18</strong> frontend with a <strong>Python HTTP prediction server</strong> that runs a hybrid machine learning model consisting of a frozen <strong>ResNet-18 Convolutional Neural Network (CNN)</strong> for deep feature extraction and a <strong>Linear Support Vector Machine (SVM)</strong> for classification.
+</p>
+<p>
+  The hybrid model (CNN+SVM) achieves <strong>100% test accuracy</strong> and <strong>95.90% cross-validation accuracy</strong> on the Leishmaniasis microscopy dataset, significantly outperforming the baseline handcrafted-feature SVM model (91.23% test accuracy). Data augmentation (5× expansion) is applied exclusively to training images to combat overfitting on the small dataset (292 original images). The application features real-time image upload and classification, confidence scoring, PDF report generation, user authentication via MongoDB Atlas, patient diagnosis history tracking, a chatbot assistant, and a nearby hospital locator.
+</p>
+
+<div class="page-break"></div>
+
+<!-- ─── 2. INTRODUCTION ─── -->
+<h1 id="introduction"><span class="section-num">2.</span> Introduction</h1>
+<p>
+  Leishmaniasis is a vector-borne parasitic disease caused by <em>Leishmania</em> protozoa and transmitted through the bite of infected female phlebotomine sandflies. According to the World Health Organization (WHO), leishmaniasis is endemic in <strong>98 countries</strong>, with an estimated <strong>700,000 to 1 million new cases</strong> annually and 20,000–30,000 deaths per year. The disease has three primary clinical forms: cutaneous (skin ulcers), visceral/kala-azar (affecting internal organs, potentially fatal), and mucocutaneous (destruction of mucous membranes).
+</p>
+<p>
+  Traditional diagnosis relies heavily on expert microscopists who visually inspect Giemsa-stained tissue or bone marrow smear slides under a microscope to identify amastigote forms of the parasite within macrophage cells. This process is time-consuming, subjective, and requires trained personnel who are often scarce in endemic regions — particularly in rural areas of South Asia, East Africa, and Latin America.
+</p>
+<p>
+  <strong>LeishScan</strong> addresses this diagnostic bottleneck by leveraging artificial intelligence to automate the microscopy screening step. A healthcare worker simply uploads a microscopic image of a tissue sample, and the system classifies it as <em>Infected</em> or <em>Uninfected</em> within milliseconds, providing a confidence score. This serves as a preliminary screening tool to assist — not replace — clinical diagnosis.
+</p>
+
+<h2>Key Contributions</h2>
+<ul>
+  <li><strong>Hybrid CNN–SVM Architecture:</strong> Combines the deep representational power of a pretrained ResNet-18 (512 features) with handcrafted domain-specific features (138 features) to produce a 650-dimensional feature vector per image.</li>
+  <li><strong>Pure Python SVM Implementation:</strong> A fully custom Linear SVM with SGD optimization, implemented without NumPy, SciPy, or scikit-learn, avoiding native binary dependency issues.</li>
+  <li><strong>Rigorous Anti-Overfitting Safeguards:</strong> StandardScaler fitted only on training data, 5-fold cross-validation, train vs. CV accuracy gap monitoring, and data augmentation applied exclusively to training images.</li>
+  <li><strong>Production-Ready Web Application:</strong> A modern, responsive React frontend with authentication, history tracking, PDF reports, chatbot, and hospital locator — all served by a single Python HTTP server.</li>
+</ul>
+
+
+<!-- ─── 3. PROBLEM STATEMENT ─── -->
+<h1 id="problem-statement"><span class="section-num">3.</span> Problem Statement</h1>
+<p>
+  Manual microscopic diagnosis of leishmaniasis suffers from several challenges:
+</p>
+<ol>
+  <li><strong>Shortage of trained microscopists</strong> in rural endemic areas where the disease burden is highest.</li>
+  <li><strong>Subjectivity and inter-observer variability</strong> — different pathologists may disagree on the same slide.</li>
+  <li><strong>Time-intensive process</strong> — manual examination of smear slides can take 30–60 minutes per sample.</li>
+  <li><strong>Late diagnosis</strong> in remote communities leads to delayed treatment and poor outcomes.</li>
+</ol>
+<p>
+  There is a critical need for an <strong>automated, accessible, and accurate</strong> diagnostic tool that can serve as a screening aid in resource-limited settings.
+</p>
+
+
+<!-- ─── 4. OBJECTIVES ─── -->
+<h1 id="objectives"><span class="section-num">4.</span> Objectives</h1>
+<ol>
+  <li>Develop a machine learning model capable of classifying microscopy images of cell samples as infected or uninfected with Leishmania parasites.</li>
+  <li>Implement a hybrid feature extraction pipeline combining handcrafted image features (color histograms, gradients, texture, spatial) with deep CNN features (ResNet-18) for improved accuracy.</li>
+  <li>Build a user-friendly, responsive web application that allows healthcare workers to upload images and receive real-time predictions.</li>
+  <li>Incorporate data augmentation strategies to address the limited dataset size while preventing data leakage.</li>
+  <li>Provide supplementary features including PDF report generation, user authentication, patient history tracking, a chatbot for disease information, and a hospital locator.</li>
+  <li>Achieve classification accuracy exceeding 95% on cross-validation to demonstrate clinical viability.</li>
+</ol>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 5. LITERATURE SURVEY ─── -->
+<h1 id="literature-survey"><span class="section-num">5.</span> Literature Survey</h1>
+<p>
+  Automated parasitological diagnosis has been an active area of research. Key approaches and their relevance to LeishScan are summarized below:
+</p>
+
+<table>
+  <tr>
+    <th>Approach</th>
+    <th>Description</th>
+    <th>Relevance to LeishScan</th>
+  </tr>
+  <tr>
+    <td><strong>Traditional ML with Handcrafted Features</strong></td>
+    <td>Using color histograms, texture (GLCM), shape descriptors, and HOG features with classifiers like SVM, Random Forest, or k-NN.</td>
+    <td>LeishScan's baseline Model A uses 138 handcrafted features with a Linear SVM.</td>
+  </tr>
+  <tr>
+    <td><strong>Transfer Learning (CNNs)</strong></td>
+    <td>Using pretrained networks (VGG, ResNet, Inception) as feature extractors or for fine-tuning on medical image datasets.</td>
+    <td>LeishScan uses frozen ResNet-18 as a feature extractor (512-dim), combining deep features with traditional features.</td>
+  </tr>
+  <tr>
+    <td><strong>SVM for Medical Classification</strong></td>
+    <td>SVMs are well-suited for small datasets with high-dimensional features, common in medical imaging. Effective in binary classification with clear margin maximization.</td>
+    <td>LeishScan's classifier is a Linear SVM with hinge loss and L2 regularization, trained via SGD.</td>
+  </tr>
+  <tr>
+    <td><strong>Data Augmentation</strong></td>
+    <td>Geometric transforms (flip, rotation), color jittering, and advanced methods (CutMix, MixUp) to expand small medical datasets.</td>
+    <td>LeishScan applies 5 augmentation transforms per training image (5× expansion), strictly on training data only.</td>
+  </tr>
+  <tr>
+    <td><strong>Hybrid Feature Fusion</strong></td>
+    <td>Concatenating handcrafted features with CNN-extracted features to leverage both domain knowledge and deep representations.</td>
+    <td>LeishScan's best model (Model C) concatenates 138 handcrafted + 512 CNN = 650 features.</td>
+  </tr>
+</table>
+
+
+<!-- ─── 6. TECHNOLOGY STACK ─── -->
+<h1 id="tech-stack"><span class="section-num">6.</span> Technology Stack</h1>
+
+<h2>6.1 Frontend Technologies</h2>
+<table>
+  <tr><th>Technology</th><th>Version</th><th>Purpose</th></tr>
+  <tr><td><strong>React</strong></td><td>18.3.1</td><td>Component-based UI framework for building the single-page application</td></tr>
+  <tr><td><strong>Vite</strong></td><td>5.4.14</td><td>Fast build tool and development server with Hot Module Replacement (HMR)</td></tr>
+  <tr><td><strong>Tailwind CSS</strong></td><td>3.4.17</td><td>Utility-first CSS framework for responsive, modern styling</td></tr>
+  <tr><td><strong>Framer Motion</strong></td><td>11.0.0</td><td>Production-ready animation library for React (transitions, gestures)</td></tr>
+  <tr><td><strong>Lucide React</strong></td><td>0.460.0</td><td>Beautiful, consistent icon library (400+ icons)</td></tr>
+  <tr><td><strong>jsPDF</strong></td><td>4.2.1</td><td>Client-side PDF generation for diagnostic reports</td></tr>
+  <tr><td><strong>PostCSS + Autoprefixer</strong></td><td>8.4.49 / 10.4.20</td><td>CSS post-processing and browser compatibility</td></tr>
+  <tr><td><strong>Concurrently</strong></td><td>10.0.4</td><td>Run frontend and backend servers simultaneously in development</td></tr>
+</table>
+
+<h2>6.2 Backend Technologies</h2>
+<table>
+  <tr><th>Technology</th><th>Version</th><th>Purpose</th></tr>
+  <tr><td><strong>Python</strong></td><td>≥ 3.8</td><td>Prediction server, model training, data augmentation scripts</td></tr>
+  <tr><td><strong>Python http.server</strong></td><td>stdlib</td><td>Lightweight HTTP server (no Flask/Django dependency)</td></tr>
+  <tr><td><strong>Pillow (PIL)</strong></td><td>≥ 10.0.0</td><td>Image loading, preprocessing, and augmentation</td></tr>
+  <tr><td><strong>PyTorch</strong></td><td>≥ 2.0.0</td><td>ResNet-18 CNN model loading and inference</td></tr>
+  <tr><td><strong>TorchVision</strong></td><td>≥ 0.15.0</td><td>Pretrained models and image transforms</td></tr>
+  <tr><td><strong>PyMongo</strong></td><td>4.12.1</td><td>MongoDB driver for user authentication and history storage</td></tr>
+  <tr><td><strong>bcrypt</strong></td><td>4.3.0</td><td>Secure password hashing for user authentication</td></tr>
+</table>
+
+<h2>6.3 Database</h2>
+<table>
+  <tr><th>Technology</th><th>Purpose</th></tr>
+  <tr><td><strong>MongoDB Atlas</strong></td><td>Cloud-hosted NoSQL database for user accounts and prediction history</td></tr>
+</table>
+
+<h2>6.4 Machine Learning Stack</h2>
+<table>
+  <tr><th>Component</th><th>Description</th></tr>
+  <tr><td><strong>Feature Extractor (Handcrafted)</strong></td><td>Pure Python: color histograms, channel statistics, gradients, HOG-like features, texture, spatial grid (138 dimensions)</td></tr>
+  <tr><td><strong>Feature Extractor (CNN)</strong></td><td>ResNet-18 (ImageNet-pretrained, frozen) → 512-dimensional feature vector</td></tr>
+  <tr><td><strong>Classifier</strong></td><td>Custom Linear SVM with SGD (hinge loss + L2 regularization), pure Python</td></tr>
+  <tr><td><strong>Preprocessing</strong></td><td>Custom StandardScaler (zero mean, unit variance normalization)</td></tr>
+</table>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 7. SYSTEM ARCHITECTURE ─── -->
+<h1 id="system-architecture"><span class="section-num">7.</span> System Architecture</h1>
+
+<h2>7.1 High-Level Architecture</h2>
+<p>
+  LeishScan follows a <strong>client–server architecture</strong> where the React frontend communicates with a Python HTTP backend via REST API calls. In development mode, Vite's dev server proxies API requests (<code>/predict</code>, <code>/api/*</code>, <code>/health</code>) to the Python server running on port 5000. In production, the Python server serves both the built static frontend (from <code>dist/</code>) and the API endpoints from a single port.
+</p>
+
+<div class="flow-diagram">
+  <div class="flow-box">Browser (React App)</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-box">HTTP Request (multipart/form-data)</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-box">Python Server (:5000)</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-box">Feature Extraction</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-box">SVM Prediction</div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-box">JSON Response</div>
+</div>
+
+<h2>7.2 ML Inference Pipeline</h2>
+<p>When a user uploads an image for prediction, the following pipeline executes:</p>
+<ol>
+  <li><strong>Image Upload:</strong> User selects or drags a microscopy image onto the UploadZone component.</li>
+  <li><strong>HTTP POST:</strong> The image is sent as <code>multipart/form-data</code> to <code>/predict</code>.</li>
+  <li><strong>Image Loading:</strong> The server loads the image using Pillow and converts to RGB.</li>
+  <li><strong>Handcrafted Feature Extraction:</strong> The image is resized to 64×64 pixels and 138 features are extracted (color histograms, gradients, texture, spatial grid).</li>
+  <li><strong>CNN Feature Extraction:</strong> If the hybrid model is active, the image is preprocessed with ImageNet normalization (resize 256, center crop 224, normalize) and passed through frozen ResNet-18 to produce 512 features.</li>
+  <li><strong>Feature Concatenation:</strong> Handcrafted (138) + CNN (512) = 650-dimensional feature vector.</li>
+  <li><strong>Standard Scaling:</strong> Features are normalized using the scaler fitted on training data.</li>
+  <li><strong>SVM Classification:</strong> The Linear SVM computes the decision function (<code>w·x + b</code>), applies sigmoid calibration for probability estimation.</li>
+  <li><strong>Response:</strong> JSON with prediction (infected/uninfected), confidence score, and inference time.</li>
+  <li><strong>History Storage:</strong> If the user is logged in, the prediction is saved to MongoDB Atlas.</li>
+</ol>
+
+<h2>7.3 Authentication Flow</h2>
+<ol>
+  <li>User clicks Login/Sign Up → AuthModal opens.</li>
+  <li>Frontend sends POST to <code>/api/signup</code> or <code>/api/login</code> with JSON body.</li>
+  <li>Server hashes password with <strong>bcrypt</strong> (signup) or verifies hash (login).</li>
+  <li>User data stored in/fetched from <strong>MongoDB Atlas</strong> (<code>users</code> collection).</li>
+  <li>On success, user session stored in <code>localStorage</code> (client-side).</li>
+  <li>Subsequent predictions include <code>user_email</code> to link to history.</li>
+</ol>
+
+
+<!-- ─── 8. DATASET ─── -->
+<h1 id="dataset"><span class="section-num">8.</span> Dataset Description</h1>
+
+<p>
+  The model is trained on the <strong>Leishmaniasis Microscopy Dataset</strong>, consisting of Giemsa-stained microscopy images of cell samples. The dataset is organized into two classes stored under <code>src/datasets/leishmaniasis/</code>.
+</p>
+
+<table>
+  <tr><th>Class</th><th>Label</th><th>Count</th><th>Description</th></tr>
+  <tr><td><strong>Positive</strong> (Infected)</td><td>1</td><td>138 images</td><td>Cell samples containing Leishmania amastigote parasites within macrophages</td></tr>
+  <tr><td><strong>Negative</strong> (Uninfected)</td><td>0</td><td>154 images</td><td>Healthy cell samples without parasite presence</td></tr>
+  <tr style="font-weight:700;"><td>Total</td><td>—</td><td>292 images</td><td>Binary classification dataset</td></tr>
+</table>
+
+<h2>8.1 Train/Test Split</h2>
+<table>
+  <tr><th>Split</th><th>Ratio</th><th>Samples</th><th>Method</th></tr>
+  <tr><td>Training</td><td>80%</td><td>235</td><td>Stratified by class (seed=42)</td></tr>
+  <tr><td>Test</td><td>20%</td><td>57</td><td>Stratified by class (seed=42)</td></tr>
+</table>
+
+<h2>8.2 Preprocessing</h2>
+<ul>
+  <li><strong>Resize:</strong> All images resized to 64×64 pixels using Lanczos resampling (for handcrafted features).</li>
+  <li><strong>Color Space:</strong> RGB (converted from any source format).</li>
+  <li><strong>Image Formats Supported:</strong> JPEG, PNG, TIFF.</li>
+  <li><strong>CNN Preprocessing:</strong> Resize to 256, center crop to 224×224, normalize with ImageNet mean [0.485, 0.456, 0.406] and std [0.229, 0.224, 0.225].</li>
+</ul>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 9. DATA AUGMENTATION ─── -->
+<h1 id="data-augmentation"><span class="section-num">9.</span> Data Augmentation</h1>
+
+<p>
+  Given the small dataset size (292 images), data augmentation is employed to increase training data volume and improve model generalization. <strong>Critically, augmentation is applied only to training images</strong> — test images remain untouched to ensure an honest evaluation with zero data leakage.
+</p>
+
+<div class="callout info">
+  <strong>Anti-Leakage Guarantee:</strong> The augmentation script (<code>augment_dataset.py</code>) replicates the exact stratified split logic (seed=42) from the training script, ensuring that only images assigned to the training set are augmented.
+</div>
+
+<h2>9.1 Augmentation Transforms (5 per image)</h2>
+<table>
+  <tr><th>#</th><th>Transform</th><th>Description</th></tr>
+  <tr><td>1</td><td><strong>Horizontal Flip</strong></td><td>Mirror the image left-to-right</td></tr>
+  <tr><td>2</td><td><strong>Vertical Flip</strong></td><td>Mirror the image top-to-bottom</td></tr>
+  <tr><td>3</td><td><strong>90° Rotation</strong></td><td>Rotate the image by 90 degrees</td></tr>
+  <tr><td>4</td><td><strong>Brightness + Contrast Jitter</strong></td><td>Random brightness ±15%, contrast ±10%</td></tr>
+  <tr><td>5</td><td><strong>Flip + 180° Rotation</strong></td><td>Combined horizontal flip and 180° rotation</td></tr>
+</table>
+
+<h2>9.2 Augmentation Statistics</h2>
+<table>
+  <tr><th>Metric</th><th>Value</th></tr>
+  <tr><td>Original Training Images</td><td>235</td></tr>
+  <tr><td>Augmented Images Created</td><td>1,175 (5 × 235)</td></tr>
+  <tr><td><strong>Total Training Images (with Augmentation)</strong></td><td><strong>1,410</strong></td></tr>
+  <tr><td>Test Images (Untouched)</td><td>57</td></tr>
+  <tr><td>Expansion Factor</td><td>6× (original + 5 augmented)</td></tr>
+</table>
+
+<h2>9.3 Output Structure</h2>
+<pre><code>src/datasets/leishmaniasis/
+├── Positive/          # Original infected images (138)
+├── Negative/          # Original uninfected images (154)
+├── Positive_aug/      # Augmented infected training images
+└── Negative_aug/      # Augmented uninfected training images</code></pre>
+
+
+<!-- ─── 10. FEATURE EXTRACTION ─── -->
+<h1 id="feature-extraction"><span class="section-num">10.</span> Feature Extraction</h1>
+
+<h2>10.1 Handcrafted Features (138 dimensions)</h2>
+<p>
+  Each image (resized to 64×64 RGB) is processed to extract a 138-dimensional feature vector using pure Python (Pillow only). The features capture color distribution, intensity statistics, edge information, texture properties, and spatial structure.
+</p>
+
+<table>
+  <tr><th>Feature Group</th><th>Count</th><th>Description</th></tr>
+  <tr><td><strong>Color Histograms</strong></td><td>96</td><td>32 bins × 3 channels (R, G, B), normalized to sum to 1 per channel</td></tr>
+  <tr><td><strong>Channel Statistics</strong></td><td>9</td><td>Mean, standard deviation, and median per channel (R, G, B)</td></tr>
+  <tr><td><strong>Gradient Statistics</strong></td><td>3</td><td>Mean, std, and max of gradient magnitudes (computed via central differences on grayscale image)</td></tr>
+  <tr><td><strong>Gradient Histogram (HOG-like)</strong></td><td>9</td><td>9 orientation bins (0°–180°, 20° each), weighted by gradient magnitude, normalized</td></tr>
+  <tr><td><strong>Texture Features</strong></td><td>5</td><td>Local contrast (mean, std of adjacent pixel differences) + energy per channel (sum of squared intensities)</td></tr>
+  <tr><td><strong>Spatial Features</strong></td><td>16</td><td>Mean grayscale intensity in each cell of a 4×4 spatial grid</td></tr>
+  <tr style="font-weight:700;"><td>Total</td><td>138</td><td></td></tr>
+</table>
+
+<h2>10.2 CNN Features — ResNet-18 (512 dimensions)</h2>
+<p>
+  A frozen, ImageNet-pretrained <strong>ResNet-18</strong> is used as a feature extractor. The final fully-connected classification layer is replaced with an <code>Identity</code> layer, so the output is the 512-dimensional feature vector from the average pooling layer.
+</p>
+
+<div class="callout">
+  <strong>Important:</strong> ResNet-18 was pretrained on ImageNet-1K (1.28 million images, 1000 classes). It was <em>NOT</em> pretrained on Leishmaniasis images. No training or fine-tuning is performed on the Leishmania dataset — the CNN is used purely as a frozen feature extractor.
+</div>
+
+<table>
+  <tr><th>Property</th><th>Value</th></tr>
+  <tr><td>CNN Model</td><td>ResNet-18 (18-layer residual network)</td></tr>
+  <tr><td>Pretrained Weights</td><td>ImageNet-1K (ResNet18_Weights.DEFAULT)</td></tr>
+  <tr><td>Output Dimension</td><td>512</td></tr>
+  <tr><td>Preprocessing</td><td>Resize 256 → CenterCrop 224 → Normalize (ImageNet mean/std)</td></tr>
+  <tr><td>Mode</td><td>Frozen (requires_grad=False), eval mode</td></tr>
+  <tr><td>Device</td><td>CUDA if available, else CPU</td></tr>
+  <tr><td>Caching</td><td>CNN features cached to <code>model/cnn_features_cache.json</code> for faster re-runs</td></tr>
+</table>
+
+<h2>10.3 Hybrid Feature Vector (650 dimensions)</h2>
+<p>
+  The best-performing model concatenates both feature types: <strong>Handcrafted (138) + CNN (512) = 650 features</strong>. This hybrid approach leverages the domain-specific color/texture features that are meaningful for microscopy along with the deep hierarchical representations learned by the CNN from millions of natural images.
+</p>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 11. MODEL TRAINING ─── -->
+<h1 id="model-training"><span class="section-num">11.</span> Model Training &amp; Algorithms</h1>
+
+<h2>11.1 Linear SVM Classifier (Custom Implementation)</h2>
+<p>
+  The classifier is a <strong>Linear Support Vector Machine</strong> implemented entirely in pure Python — no NumPy, SciPy, or scikit-learn. This avoids native DLL/binary dependency issues on Windows.
+</p>
+
+<h3>Algorithm: Stochastic Gradient Descent (SGD) on Hinge Loss</h3>
+<p>The objective function minimized:</p>
+<pre><code>L(w, b) = (1/2)||w||² + C × Σ max(0, 1 - yᵢ(w·xᵢ + b))</code></pre>
+<p>Where:</p>
+<ul>
+  <li><code>w</code> = weight vector, <code>b</code> = bias</li>
+  <li><code>C</code> = regularization parameter (controls penalty for misclassification)</li>
+  <li><code>yᵢ ∈ {-1, +1}</code> = class label (converted from 0/1)</li>
+  <li>First term = L2 regularization, second term = hinge loss</li>
+</ul>
+
+<h3>Training Procedure</h3>
+<ol>
+  <li>Initialize weights to zero vector, bias to 0.</li>
+  <li>For each epoch:
+    <ul>
+      <li>Shuffle training data</li>
+      <li>Apply learning rate decay: <code>lr = lr₀ / (1 + epoch × 0.001)</code></li>
+      <li>For each sample: if <code>yᵢ(w·xᵢ + b) < 1</code> (margin violation), update w and b; otherwise only apply regularization decay</li>
+    </ul>
+  </li>
+  <li><strong>Early stopping:</strong> Patience of 50 epochs; stop if loss doesn't improve by 1e-6 after epoch 200.</li>
+</ol>
+
+<h3>Probability Estimation</h3>
+<p>
+  Probabilities are estimated using sigmoid calibration on the SVM decision function:
+</p>
+<pre><code>P(y=1|x) = σ(w·x + b) = 1 / (1 + exp(-(w·x + b)))</code></pre>
+
+<h2>11.2 StandardScaler (Custom Implementation)</h2>
+<p>
+  Features are standardized to zero mean and unit variance before training. The scaler is fitted <strong>only on training data</strong> and then applied to both training and test data — a critical detail for preventing data leakage.
+</p>
+<pre><code>x_scaled = (x - μ_train) / σ_train</code></pre>
+
+<h2>11.3 Hyperparameter Search</h2>
+<p>
+  A grid search is performed over regularization strength and learning rate:
+</p>
+<table>
+  <tr><th>Hyperparameter</th><th>Search Space</th></tr>
+  <tr><td>C (regularization)</td><td>{0.01, 0.1, 1.0, 10.0}</td></tr>
+  <tr><td>Learning Rate</td><td>{0.01, 0.001, 0.0005}</td></tr>
+  <tr><td>Epochs (search)</td><td>300</td></tr>
+  <tr><td>Epochs (final)</td><td>1,500</td></tr>
+  <tr><td>Selection Metric</td><td>F1 Score</td></tr>
+</table>
+
+<h2>11.4 Cross-Validation</h2>
+<p>
+  <strong>5-fold cross-validation</strong> is performed on the full original dataset (without augmentation) to provide an unbiased estimate of model generalization. In each fold, the StandardScaler is fitted only on the training portion, preventing any information leakage from the validation fold.
+</p>
+
+<h2>11.5 Overfitting Detection</h2>
+<p>
+  An automatic overfitting check compares training accuracy to cross-validation accuracy. If the gap exceeds 5%, the model is flagged as overfitting:
+</p>
+<pre><code>is_overfitting = (train_accuracy - cv_accuracy) > 0.05</code></pre>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 12. MODEL COMPARISON ─── -->
+<h1 id="model-comparison"><span class="section-num">12.</span> Model Comparison &amp; Results</h1>
+
+<p>
+  Three models were trained and compared in a controlled experiment. All models use the same test set (57 images, original only) for fair comparison.
+</p>
+
+<h2>12.1 Experimental Setup</h2>
+<table>
+  <tr><th>Model</th><th>Features</th><th>Dimensions</th><th>Training Data</th></tr>
+  <tr><td><strong>Model A:</strong> Handcrafted + SVM</td><td>Color, gradient, texture, spatial</td><td>138</td><td>235 (original only)</td></tr>
+  <tr><td><strong>Model B:</strong> CNN (ResNet-18) + SVM</td><td>ResNet-18 frozen features</td><td>512</td><td>1,410 (with augmentation)</td></tr>
+  <tr><td><strong>Model C:</strong> Hybrid + SVM (Augmented)</td><td>Handcrafted + CNN concatenated</td><td>650</td><td>1,410 (with augmentation)</td></tr>
+</table>
+
+<h2>12.2 Test Set Results</h2>
+<table>
+  <tr>
+    <th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>Specificity</th>
+  </tr>
+  <tr>
+    <td>Model A (Handcrafted)</td><td>91.23%</td><td>1.0000</td><td>0.8148</td><td>0.8980</td><td>1.0000</td>
+  </tr>
+  <tr>
+    <td>Model B (CNN)</td><td>98.25%</td><td>0.9643</td><td>1.0000</td><td>0.9818</td><td>0.9667</td>
+  </tr>
+  <tr style="background:#d4edda; font-weight:700;">
+    <td>Model C (Hybrid) ★</td><td>100.00%</td><td>1.0000</td><td>1.0000</td><td>1.0000</td><td>1.0000</td>
+  </tr>
+</table>
+
+<h2>12.3 Cross-Validation Results (5-Fold, Original Data)</h2>
+<table>
+  <tr>
+    <th>Model</th><th>CV Accuracy</th><th>CV F1</th><th>CV Precision</th><th>CV Recall</th>
+  </tr>
+  <tr>
+    <td>Model A</td><td>92.11% ± 2.09%</td><td>0.9185 ± 0.021</td><td>—</td><td>—</td>
+  </tr>
+  <tr>
+    <td>Model B</td><td>92.49% ± 3.93%</td><td>0.9214 ± 0.039</td><td>—</td><td>—</td>
+  </tr>
+  <tr style="background:#d4edda; font-weight:700;">
+    <td>Model C ★</td><td>95.90% ± 0.80%</td><td>0.9579 ± 0.008</td><td>—</td><td>—</td>
+  </tr>
+</table>
+
+<h2>12.4 Overfitting Analysis</h2>
+<table>
+  <tr><th>Model</th><th>Train Accuracy</th><th>CV Accuracy</th><th>Gap</th><th>Status</th></tr>
+  <tr><td>Model A</td><td>97.02%</td><td>92.11%</td><td>4.91%</td><td><span class="badge success">✅ OK</span></td></tr>
+  <tr><td>Model B</td><td>100.00%</td><td>92.49%</td><td>7.51%</td><td><span class="badge danger">⚠️ Overfitting</span></td></tr>
+  <tr><td>Model C</td><td>100.00%</td><td>95.90%</td><td>4.10%</td><td><span class="badge success">✅ OK</span></td></tr>
+</table>
+
+<div class="callout warning">
+  <strong>Model B (CNN-only)</strong> was flagged as overfitting (7.51% gap > 5% threshold) because the high-dimensional CNN features (512) on a relatively small original dataset overfit the training data. The hybrid Model C avoids this by combining features and training on augmented data, keeping the gap at 4.10%.
+</div>
+
+<h2>12.5 Best Model Selection</h2>
+<p>
+  <strong>Model C: Hybrid + SVM (Augmented)</strong> was automatically selected as the best model based on the highest <strong>CV F1 score (0.9579)</strong> among non-overfitting models. This model is deployed in the production server.
+</p>
+
+<h2>12.6 Confusion Matrix — Best Model (Model C)</h2>
+<table class="cm-table" style="max-width:380px;">
+  <tr><th></th><th>Predicted Negative</th><th>Predicted Positive</th></tr>
+  <tr><th>Actual Negative</th><td class="cm-positive">30</td><td>0</td></tr>
+  <tr><th>Actual Positive</th><td>0</td><td class="cm-positive">27</td></tr>
+</table>
+<p>
+  <strong>Perfect classification</strong> on the test set: zero false positives and zero false negatives. All 57 test samples correctly classified.
+</p>
+
+<h2>12.7 Confusion Matrix — Baseline Model (Model A)</h2>
+<table class="cm-table" style="max-width:380px;">
+  <tr><th></th><th>Predicted Negative</th><th>Predicted Positive</th></tr>
+  <tr><th>Actual Negative</th><td class="cm-positive">30</td><td>0</td></tr>
+  <tr><th>Actual Positive</th><td class="cm-negative">5</td><td class="cm-positive">22</td></tr>
+</table>
+<p>
+  Model A had <strong>zero false positives</strong> but <strong>5 false negatives</strong> — missing 5 out of 27 infected samples. The hybrid model eliminates these misses entirely.
+</p>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 13. FRONTEND ─── -->
+<h1 id="frontend"><span class="section-num">13.</span> Frontend — React Web Application</h1>
+
+<p>
+  The frontend is a modern single-page application (SPA) built with <strong>React 18</strong>, styled with <strong>Tailwind CSS 3</strong>, and animated with <strong>Framer Motion</strong>. It features a dark-themed, medical-grade aesthetic with glassmorphism effects, gradient overlays, and responsive design.
+</p>
+
+<h2>13.1 Component Architecture</h2>
+<table>
+  <tr><th>Component</th><th>File</th><th>Description</th></tr>
+  <tr><td><strong>App</strong></td><td>App.jsx</td><td>Root component — assembles all sections, manages auth/settings state</td></tr>
+  <tr><td><strong>Navbar</strong></td><td>Navbar.jsx</td><td>Fixed navigation bar with links to sections, settings button</td></tr>
+  <tr><td><strong>Hero</strong></td><td>Hero.jsx</td><td>Landing hero section with project title, description, and CTA buttons</td></tr>
+  <tr><td><strong>HeroCarousel</strong></td><td>HeroCarousel.jsx</td><td>5-slide auto-playing image carousel with 3D flip-on-click to reveal descriptions</td></tr>
+  <tr><td><strong>DiagnoseSection</strong></td><td>DiagnoseSection.jsx</td><td>Main diagnosis interface — orchestrates upload, prediction, and result display</td></tr>
+  <tr><td><strong>UploadZone</strong></td><td>UploadZone.jsx</td><td>Drag-and-drop image upload with file validation (type, size) and patient info fields</td></tr>
+  <tr><td><strong>ResultCard</strong></td><td>ResultCard.jsx</td><td>Displays prediction result (infected/uninfected), confidence, recommendations, and PDF download</td></tr>
+  <tr><td><strong>ConfidenceArc</strong></td><td>ConfidenceArc.jsx</td><td>Animated SVG arc visualization of confidence score (0–100%)</td></tr>
+  <tr><td><strong>HistorySection</strong></td><td>HistorySection.jsx</td><td>Patient analysis history — table view with search, filter, stats, expandable rows</td></tr>
+  <tr><td><strong>AboutSection</strong></td><td>AboutSection.jsx</td><td>Educational content about Leishmaniasis, its types, causes, and impact</td></tr>
+  <tr><td><strong>HowItWorks</strong></td><td>HowItWorks.jsx</td><td>Step-by-step guide on using the application (Upload → Analyze → Results → Report)</td></tr>
+  <tr><td><strong>NearbyHospitals</strong></td><td>NearbyHospitals.jsx</td><td>Embedded Google Maps iframe showing nearby dermatology/skin care hospitals</td></tr>
+  <tr><td><strong>AuthModal</strong></td><td>AuthModal.jsx</td><td>Login/Sign-up modal with form validation, bcrypt authentication, animated transitions</td></tr>
+  <tr><td><strong>SettingsPanel</strong></td><td>SettingsPanel.jsx</td><td>Slide-out settings panel with user profile, login/logout, app preferences</td></tr>
+  <tr><td><strong>ChatBot</strong></td><td>ChatBot.jsx</td><td>Floating AI chatbot assistant with knowledge base about leishmaniasis (symptoms, treatment, prevention)</td></tr>
+  <tr><td><strong>StatCard</strong></td><td>StatCard.jsx</td><td>Reusable statistic display card component</td></tr>
+  <tr><td><strong>TabPanel</strong></td><td>TabPanel.jsx</td><td>Reusable tabbed content panel component</td></tr>
+  <tr><td><strong>Footer</strong></td><td>Footer.jsx</td><td>Page footer with copyright and project information</td></tr>
+</table>
+
+<h2>13.2 Custom Hooks</h2>
+<table>
+  <tr><th>Hook</th><th>File</th><th>Description</th></tr>
+  <tr><td><code>usePrediction()</code></td><td>usePrediction.js</td><td>Manages prediction API state (idle/loading/success/error), sends multipart form data to <code>/predict</code>, includes logged-in user's email for history tracking</td></tr>
+</table>
+
+<h2>13.3 Utilities</h2>
+<table>
+  <tr><th>Utility</th><th>File</th><th>Description</th></tr>
+  <tr><td><code>fileValidation</code></td><td>fileValidation.js</td><td>Validates uploaded files (accepted image types: JPEG, PNG, TIFF; max size check)</td></tr>
+  <tr><td><code>formatters</code></td><td>formatters.js</td><td>Data formatting helpers (confidence percentages, timestamps, etc.)</td></tr>
+</table>
+
+<h2>13.4 Key UI Features</h2>
+<ul>
+  <li><strong>Dark Medical Theme:</strong> Deep green gradient background with cell-pattern SVG overlay and glassmorphism card effects.</li>
+  <li><strong>Responsive Design:</strong> Fully mobile-responsive with grid/flex layouts that adapt to all screen sizes.</li>
+  <li><strong>Smooth Animations:</strong> Entry animations, hover effects, loading spinners, card transitions via Framer Motion.</li>
+  <li><strong>PDF Report Generation:</strong> One-click download of a detailed diagnostic report using jsPDF (client-side, no server required).</li>
+  <li><strong>Hero Carousel:</strong> Auto-playing image slideshow with 3D card-flip effect to reveal descriptive text.</li>
+  <li><strong>AI Chatbot:</strong> Floating chat widget with knowledge base covering leishmaniasis symptoms, treatment, prevention, diagnosis, and endemic regions.</li>
+  <li><strong>Hospital Locator:</strong> Lazy-loaded Google Maps embed showing nearby dermatology hospitals based on user's location.</li>
+</ul>
+
+<h2>13.5 Build Configuration</h2>
+<table>
+  <tr><th>Config File</th><th>Purpose</th></tr>
+  <tr><td><code>vite.config.js</code></td><td>Vite configuration: React plugin, dev server proxy (routes <code>/predict</code>, <code>/health</code>, <code>/api</code> to Python server on port 5000), auto-open Chrome</td></tr>
+  <tr><td><code>tailwind.config.js</code></td><td>Tailwind configuration: custom colors (primary, accent, danger, safe), custom animations</td></tr>
+  <tr><td><code>postcss.config.js</code></td><td>PostCSS plugins: Tailwind CSS and Autoprefixer</td></tr>
+  <tr><td><code>index.html</code></td><td>HTML entry point with meta tags, Google Fonts import, root div for React</td></tr>
+</table>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 14. BACKEND ─── -->
+<h1 id="backend"><span class="section-num">14.</span> Backend — Prediction Server &amp; API</h1>
+
+<p>
+  The backend is a <strong>unified Python HTTP server</strong> (<code>predict_server.py</code>) that serves both the prediction API and the production frontend (static files from <code>dist/</code>). It uses Python's built-in <code>http.server</code> module — no Flask, Django, or FastAPI dependencies.
+</p>
+
+<h2>14.1 API Endpoints</h2>
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Description</th><th>Auth Required</th></tr>
+  <tr><td><span class="badge">POST</span></td><td><code>/predict</code></td><td>Upload image for classification. Returns prediction, confidence, inference time.</td><td>No</td></tr>
+  <tr><td><span class="badge accent">GET</span></td><td><code>/health</code></td><td>Server health check. Returns model info, version, accuracy, DB status.</td><td>No</td></tr>
+  <tr><td><span class="badge accent">GET</span></td><td><code>/model-info</code></td><td>Detailed model metadata (feature type, dataset stats, metrics).</td><td>No</td></tr>
+  <tr><td><span class="badge">POST</span></td><td><code>/api/signup</code></td><td>Create new user account (name, email, password → bcrypt hash).</td><td>No</td></tr>
+  <tr><td><span class="badge">POST</span></td><td><code>/api/login</code></td><td>Authenticate user (email, password → bcrypt verify).</td><td>No</td></tr>
+  <tr><td><span class="badge accent">GET</span></td><td><code>/api/history</code></td><td>Fetch prediction history for a user (by email, last 50).</td><td>Email param</td></tr>
+  <tr><td><span class="badge accent">GET</span></td><td><code>/*</code></td><td>Serve static frontend files from <code>dist/</code> (SPA fallback to <code>index.html</code>).</td><td>No</td></tr>
+</table>
+
+<h2>14.2 Prediction Response Format</h2>
+<pre><code>{
+  "prediction": "infected",
+  "confidence": 0.9523,
+  "inference_time_ms": 42.3,
+  "timestamp": "2026-09-25T22:30:00"
+}</code></pre>
+
+<h2>14.3 Server Features</h2>
+<ul>
+  <li><strong>CORS Support:</strong> All responses include <code>Access-Control-Allow-Origin: *</code> headers.</li>
+  <li><strong>Model Auto-Selection:</strong> Automatically loads the hybrid model (<code>hybrid_svm_model.json</code>) if available and CNN extractor is present; falls back to handcrafted-only model (<code>svm_model.json</code>).</li>
+  <li><strong>Multipart Form Parsing:</strong> Custom parser for <code>multipart/form-data</code> to extract image files and text fields.</li>
+  <li><strong>Static File Serving:</strong> Serves production-built frontend with proper MIME types and caching headers.</li>
+  <li><strong>SPA Routing Fallback:</strong> Returns <code>index.html</code> for unmatched routes (supports client-side routing).</li>
+  <li><strong>MongoDB Auto-Reconnect:</strong> Automatic reconnection with exponential backoff (3 retries on startup, rate-limited retries thereafter).</li>
+  <li><strong>Auto-Open Browser:</strong> Automatically opens Chrome on startup.</li>
+</ul>
+
+<h2>14.4 Security Measures</h2>
+<ul>
+  <li><strong>Password Hashing:</strong> bcrypt with salt for all stored passwords.</li>
+  <li><strong>Directory Traversal Prevention:</strong> <code>os.path.normpath()</code> check ensures file serving stays within <code>dist/</code>.</li>
+  <li><strong>Input Validation:</strong> Minimum password length (6 chars), email format check, duplicate email prevention.</li>
+</ul>
+
+
+<!-- ─── 15. DATABASE ─── -->
+<h1 id="database"><span class="section-num">15.</span> Database — MongoDB Atlas</h1>
+
+<h2>15.1 Collections</h2>
+<table>
+  <tr><th>Collection</th><th>Purpose</th><th>Indexes</th></tr>
+  <tr><td><code>users</code></td><td>User accounts (name, email, password_hash, created_at)</td><td>Unique index on <code>email</code></td></tr>
+  <tr><td><code>predictions</code></td><td>Prediction history (user_email, patient_name, patient_age, prediction, confidence, timestamp)</td><td>Index on <code>user_email</code></td></tr>
+</table>
+
+<h2>15.2 Document Schemas</h2>
+
+<h3>User Document</h3>
+<pre><code>{
+  "name": "Dr. Jane Smith",
+  "email": "jane@hospital.org",
+  "password_hash": "$2b$12$...(bcrypt hash)",
+  "created_at": "2026-09-25T17:30:00"
+}</code></pre>
+
+<h3>Prediction Document</h3>
+<pre><code>{
+  "user_email": "jane@hospital.org",
+  "patient_name": "Patient #42",
+  "patient_age": "35",
+  "prediction": "infected",
+  "confidence": 0.9847,
+  "inference_time_ms": 38.2,
+  "timestamp": "2026-09-25T22:30:00"
+}</code></pre>
+
+<h2>15.3 Graceful Degradation</h2>
+<p>
+  If MongoDB is unavailable, the application continues to function for predictions and static content — only authentication and history features become temporarily unavailable, with user-friendly error messages.
+</p>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 16. DEPLOYMENT ─── -->
+<h1 id="deployment"><span class="section-num">16.</span> Deployment &amp; Usage</h1>
+
+<h2>16.1 Prerequisites</h2>
+<ul>
+  <li><strong>Node.js</strong> ≥ 18 and npm</li>
+  <li><strong>Python</strong> ≥ 3.8</li>
+  <li><strong>Pillow</strong> ≥ 10.0.0 (Python imaging library)</li>
+  <li><strong>PyTorch</strong> ≥ 2.0.0 and TorchVision ≥ 0.15.0 (for CNN feature extraction)</li>
+  <li><strong>PyMongo</strong> 4.12.1 and <strong>bcrypt</strong> 4.3.0 (for auth/database)</li>
+</ul>
+
+<h2>16.2 Installation</h2>
+<pre><code># Clone the repository
+git clone &lt;repository-url&gt;
+cd major_project
+
+# Install frontend dependencies
+npm install
+
+# Install Python dependencies
+pip install pillow torch torchvision pymongo[srv] bcrypt</code></pre>
+
+<h2>16.3 Development Mode</h2>
+<pre><code># Start both servers concurrently (recommended)
+npm run dev
+
+# Or start them separately:
+# Terminal 1: Python prediction server (port 5000)
+python predict_server.py
+
+# Terminal 2: Vite dev server (port 5173, proxies to 5000)
+npx vite</code></pre>
+
+<h2>16.4 Production Build</h2>
+<pre><code># Build the frontend
+npm run build
+
+# Start the unified server (serves frontend + API from port 5000)
+npm start
+# or: python predict_server.py</code></pre>
+
+<h2>16.5 Training the Model</h2>
+<pre><code># Step 1: Augment the dataset (optional, run once)
+python augment_dataset.py
+
+# Step 2: Train all three models and compare
+python train_cnn_svm.py
+
+# Or train just the baseline handcrafted model:
+python train_model.py</code></pre>
+
+
+<!-- ─── 17. PROJECT STRUCTURE ─── -->
+<h1 id="project-structure"><span class="section-num">17.</span> Project File Structure</h1>
+
+<pre><code>major_project/
+├── public/                          # Static assets
+│   ├── favicon.svg                  # App favicon
+│   ├── icons.svg                    # SVG icon sprite
+│   ├── images/                      # Hero carousel images, backgrounds
+│   └── jspdf.umd.min.js            # jsPDF library (fallback)
+│
+├── src/                             # Frontend source code
+│   ├── App.jsx                      # Root React component
+│   ├── main.jsx                     # React entry point (ReactDOM.createRoot)
+│   ├── index.css                    # Global styles, Tailwind imports
+│   ├── components/                  # 17 React components
+│   │   ├── Navbar.jsx
+│   │   ├── Hero.jsx
+│   │   ├── HeroCarousel.jsx
+│   │   ├── DiagnoseSection.jsx
+│   │   ├── UploadZone.jsx
+│   │   ├── ResultCard.jsx
+│   │   ├── ConfidenceArc.jsx
+│   │   ├── HistorySection.jsx
+│   │   ├── AboutSection.jsx
+│   │   ├── HowItWorks.jsx
+│   │   ├── NearbyHospitals.jsx
+│   │   ├── AuthModal.jsx
+│   │   ├── SettingsPanel.jsx
+│   │   ├── ChatBot.jsx
+│   │   ├── StatCard.jsx
+│   │   ├── TabPanel.jsx
+│   │   └── Footer.jsx
+│   ├── hooks/
+│   │   └── usePrediction.js         # Custom hook for prediction API
+│   ├── utils/
+│   │   ├── fileValidation.js        # Image file type/size validation
+│   │   └── formatters.js            # Data formatting utilities
+│   └── datasets/
+│       └── leishmaniasis/           # Training dataset
+│           ├── Positive/            # 138 infected cell images
+│           ├── Negative/            # 154 uninfected cell images
+│           ├── Positive_aug/        # Augmented infected images (training only)
+│           └── Negative_aug/        # Augmented uninfected images (training only)
+│
+├── model/                           # Trained model artifacts
+│   ├── svm_model.json               # Baseline SVM model (v1.0, 138 features)
+│   ├── hybrid_svm_model.json        # Hybrid CNN+SVM model (v3.0, 650 features)
+│   ├── cnn_features_cache.json      # Cached CNN feature vectors
+│   ├── model_metadata.json          # Model metrics and config
+│   └── model_comparison.json        # Three-model comparison results
+│
+├── dist/                            # Production build output (Vite)
+│
+├── train_model.py                   # Baseline SVM training script (pure Python)
+├── train_cnn_svm.py                 # CNN+SVM training and comparison script
+├── cnn_feature_extractor.py         # ResNet-18 feature extractor module
+├── augment_dataset.py               # Data augmentation script
+├── predict_server.py                # Unified HTTP server (API + frontend)
+│
+├── package.json                     # Node.js dependencies and scripts
+├── requirements.txt                 # Python dependencies
+├── vite.config.js                   # Vite build configuration
+├── tailwind.config.js               # Tailwind CSS configuration
+├── postcss.config.js                # PostCSS configuration
+├── index.html                       # HTML entry point
+└── README.md                        # Project documentation</code></pre>
+
+
+<div class="page-break"></div>
+
+<!-- ─── 18. KEY FEATURES ─── -->
+<h1 id="screenshots"><span class="section-num">18.</span> Key Features Summary</h1>
+
+<table>
+  <tr><th>#</th><th>Feature</th><th>Description</th></tr>
+  <tr><td>1</td><td><strong>Image Upload &amp; Analysis</strong></td><td>Drag-and-drop or click-to-upload microscopy images. Supports JPEG, PNG, TIFF. Patient name and age fields available.</td></tr>
+  <tr><td>2</td><td><strong>Real-Time ML Prediction</strong></td><td>Hybrid CNN+SVM model classifies images as infected/uninfected with confidence score in ~40ms.</td></tr>
+  <tr><td>3</td><td><strong>Confidence Visualization</strong></td><td>Animated SVG arc (ConfidenceArc) displays prediction certainty with color-coded visual feedback.</td></tr>
+  <tr><td>4</td><td><strong>PDF Report Generation</strong></td><td>One-click download of a detailed diagnostic report including patient info, result, confidence, and recommendations.</td></tr>
+  <tr><td>5</td><td><strong>User Authentication</strong></td><td>Sign-up and login system with bcrypt password hashing, stored in MongoDB Atlas.</td></tr>
+  <tr><td>6</td><td><strong>Patient Analysis History</strong></td><td>Logged-in users can view all past diagnoses with search, filter (infected/uninfected), and expandable detail rows.</td></tr>
+  <tr><td>7</td><td><strong>AI Chatbot Assistant</strong></td><td>Floating chat widget with knowledge base covering symptoms, treatment, prevention, diagnosis, endemic regions.</td></tr>
+  <tr><td>8</td><td><strong>Nearby Hospitals</strong></td><td>Google Maps integration showing dermatology/skin care hospitals near the user's location.</td></tr>
+  <tr><td>9</td><td><strong>Hero Carousel</strong></td><td>Auto-playing 5-slide image carousel with 3D flip animation to reveal descriptive text.</td></tr>
+  <tr><td>10</td><td><strong>About Section</strong></td><td>Educational content about leishmaniasis — types, causes, global impact.</td></tr>
+  <tr><td>11</td><td><strong>How It Works</strong></td><td>Step-by-step visual guide: Upload → Analyze → Results → Report.</td></tr>
+  <tr><td>12</td><td><strong>Settings Panel</strong></td><td>Slide-out panel with user profile, login/logout controls, app preferences.</td></tr>
+  <tr><td>13</td><td><strong>Responsive Design</strong></td><td>Fully mobile-responsive across phones, tablets, and desktops.</td></tr>
+  <tr><td>14</td><td><strong>Dark Medical Theme</strong></td><td>Deep green gradient with cell-pattern SVG, glassmorphism, and smooth Framer Motion animations.</td></tr>
+</table>
+
+
+<!-- ─── 19. LIMITATIONS ─── -->
+<h1 id="limitations"><span class="section-num">19.</span> Limitations &amp; Future Scope</h1>
+
+<h2>19.1 Current Limitations</h2>
+<ul>
+  <li><strong>Small Dataset:</strong> Only 292 original images. While augmentation helps, a larger dataset would improve generalization.</li>
+  <li><strong>Binary Classification Only:</strong> The model classifies infected vs. uninfected but does not identify the specific Leishmania species or disease form.</li>
+  <li><strong>No End-to-End CNN Training:</strong> The CNN (ResNet-18) is used as a frozen feature extractor. Fine-tuning on the Leishmania dataset could improve performance.</li>
+  <li><strong>Client-Side Session:</strong> User authentication uses localStorage, which is less secure than server-side sessions or JWTs.</li>
+  <li><strong>Single-Server Architecture:</strong> The Python HTTP server handles everything serially; no concurrency or load balancing.</li>
+  <li><strong>100% Test Accuracy Caveat:</strong> While the hybrid model achieves 100% on the 57-sample test set, this reflects the small dataset size. The 95.90% CV accuracy is a more reliable generalization estimate.</li>
+</ul>
+
+<h2>19.2 Future Scope</h2>
+<ul>
+  <li><strong>Larger Dataset:</strong> Acquire more microscopy images from clinical partners to build a more robust training set (target: 1,000+ images).</li>
+  <li><strong>Multi-Class Classification:</strong> Distinguish between Leishmania species (L. donovani, L. tropica, etc.) and disease forms.</li>
+  <li><strong>CNN Fine-Tuning:</strong> Unfreeze later ResNet layers and fine-tune on the Leishmania dataset for domain-specific feature learning.</li>
+  <li><strong>GradCAM Visualization:</strong> Add saliency maps showing which regions of the image influenced the model's decision.</li>
+  <li><strong>Mobile App:</strong> Develop a native mobile application for field use in endemic areas.</li>
+  <li><strong>JWT Authentication:</strong> Replace localStorage-based auth with secure token-based authentication.</li>
+  <li><strong>Docker Deployment:</strong> Containerize the application for easy cloud deployment.</li>
+  <li><strong>Integration with Lab Systems:</strong> Connect with hospital LIMS (Laboratory Information Management Systems) for seamless clinical workflow.</li>
+</ul>
+
+
+<!-- ─── 20. CONCLUSION ─── -->
+<h1 id="conclusion"><span class="section-num">20.</span> Conclusion</h1>
+
+<p>
+  <strong>LeishScan</strong> demonstrates the successful application of hybrid machine learning (CNN + SVM) to the automated detection of Leishmaniasis from microscopy images. The project achieves its primary objectives:
+</p>
+
+<ol>
+  <li><strong>High Classification Accuracy:</strong> The hybrid model (Model C) achieves 100% test accuracy and 95.90% cross-validation accuracy, significantly outperforming the baseline handcrafted-only model (91.23%).</li>
+  <li><strong>Robust Feature Engineering:</strong> The 650-dimensional hybrid feature vector (138 handcrafted + 512 CNN) captures both domain-specific color/texture properties and deep hierarchical image representations.</li>
+  <li><strong>Rigorous Anti-Overfitting Measures:</strong> Proper train/test splitting, scaler-fit-on-train-only, 5-fold cross-validation, overfitting gap monitoring, and data augmentation exclusively on training data ensure reliable generalization.</li>
+  <li><strong>Complete Web Application:</strong> A production-ready full-stack application with real-time prediction, PDF reports, user authentication, patient history tracking, chatbot, and hospital locator.</li>
+  <li><strong>Minimal Dependencies:</strong> The core ML pipeline uses pure Python (no NumPy/scikit-learn) for the SVM, with only Pillow and PyTorch (for CNN) as external dependencies.</li>
+</ol>
+
+<p>
+  The system serves as a valuable screening tool that can assist healthcare workers in resource-limited endemic regions, reducing the burden on expert microscopists and enabling faster preliminary diagnosis. While it is not intended to replace clinical laboratory tests, it can significantly accelerate the screening process and help prioritize samples for confirmatory testing.
+</p>
+
+<div class="callout">
+  <strong>Disclaimer:</strong> LeishScan is designed as a screening and research tool. It should not be used as the sole basis for clinical diagnosis. All positive results should be confirmed with standard laboratory tests (PCR, culture, or smear microscopy) by qualified healthcare professionals.
+</div>
+
+
+<!-- ─── 21. REFERENCES ─── -->
+<h1 id="references"><span class="section-num">21.</span> References</h1>
+
+<ol>
+  <li>World Health Organization (WHO). "Leishmaniasis — Key Facts." <em>WHO Fact Sheets</em>, 2024. <a href="https://www.who.int/news-room/fact-sheets/detail/leishmaniasis">https://www.who.int/news-room/fact-sheets/detail/leishmaniasis</a></li>
+  <li>He, K., Zhang, X., Ren, S., Sun, J. "Deep Residual Learning for Image Recognition." <em>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 2016.</li>
+  <li>Deng, J., et al. "ImageNet: A Large-Scale Hierarchical Image Database." <em>IEEE CVPR</em>, 2009.</li>
+  <li>Cortes, C., Vapnik, V. "Support-Vector Networks." <em>Machine Learning</em>, 20(3), 273–297, 1995.</li>
+  <li>Shorten, C., Khoshgoftaar, T.M. "A Survey on Image Data Augmentation for Deep Learning." <em>Journal of Big Data</em>, 6, 60, 2019.</li>
+  <li>PyTorch Documentation. "ResNet — Torchvision Models." <a href="https://pytorch.org/vision/stable/models/resnet.html">https://pytorch.org/vision/stable/models/resnet.html</a></li>
+  <li>React Documentation. "React — A JavaScript Library for Building User Interfaces." <a href="https://react.dev/">https://react.dev</a></li>
+  <li>Vite Documentation. "Vite — Next Generation Frontend Tooling." <a href="https://vitejs.dev/">https://vitejs.dev</a></li>
+  <li>MongoDB Atlas Documentation. "MongoDB Cloud Database." <a href="https://www.mongodb.com/atlas">https://www.mongodb.com/atlas</a></li>
+  <li>Tailwind CSS Documentation. "Utility-First CSS Framework." <a href="https://tailwindcss.com/">https://tailwindcss.com</a></li>
+</ol>
+
+</div>
+
+<footer class="report-footer">
+  <p><strong>LeishScan</strong> — AI-Powered Leishmaniasis Detection</p>
+  <p>Major Project Report · September 2026</p>
+  <p style="margin-top:8px;">Generated on <script>document.write(new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'long', year:'numeric'}))</script></p>
+</footer>
+
+</body>
+</html>

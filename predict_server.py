@@ -21,6 +21,7 @@ import io
 import json
 import math
 import time
+import base64
 import mimetypes
 import traceback
 import datetime
@@ -36,6 +37,7 @@ except ImportError:
 try:
     from pymongo import MongoClient
     from pymongo.errors import ConnectionFailure, DuplicateKeyError
+    from bson import Binary, ObjectId
 except ImportError:
     print("ERROR: pymongo not found. Install with: python -m pip install 'pymongo[srv]'", flush=True)
     sys.exit(1)
@@ -130,7 +132,11 @@ def connect_to_mongodb(max_retries=3):
             db.users.create_index('email', unique=True)
             # Create index on user_email for fast history lookups
             db.predictions.create_index('user_email')
+            # Create indexes for the image_dataset collection
+            db.image_dataset.create_index('uploaded_by')
+            db.image_dataset.create_index('uploaded_at')
             print(f"  MongoDB connected successfully (database: {MONGO_DB})", flush=True)
+            print(f"  Collections: users, predictions, image_dataset", flush=True)
             return True
         except Exception as e:
             print(f"  WARNING: MongoDB connection attempt {attempt} failed: {e}", flush=True)
@@ -295,6 +301,23 @@ class UnifiedHandler(BaseHTTPRequestHandler):
                         {'_id': 0}  # Exclude MongoDB _id field
                     ).sort('timestamp', -1).limit(50)
                 )
+                # Attach image data from the image_dataset collection for each prediction
+                for pred in predictions:
+                    img_id = pred.get('image_id')
+                    if img_id:
+                        try:
+                            img_doc = db.image_dataset.find_one(
+                                {'_id': ObjectId(img_id)},
+                                {'image': 1, 'content_type': 1, 'filename': 1, '_id': 0}
+                            )
+                            if img_doc and img_doc.get('image'):
+                                # Convert Binary back to base64 for frontend display
+                                raw_bytes = bytes(img_doc['image'])
+                                pred['image_data'] = base64.b64encode(raw_bytes).decode('utf-8')
+                                pred['image_content_type'] = img_doc.get('content_type', 'image/png')
+                                pred['image_filename'] = img_doc.get('filename', 'upload.png')
+                        except Exception:
+                            pass  # Skip if image lookup fails
                 self._send_json(200, {'predictions': predictions})
             except Exception as e:
                 self._send_json(500, {'error': f'Failed to fetch history: {str(e)}'})
@@ -446,10 +469,36 @@ class UnifiedHandler(BaseHTTPRequestHandler):
             label = result['prediction'].upper()
             print(f"  Prediction: {label} (confidence: {confidence:.2%}, time: {elapsed*1000:.0f}ms)", flush=True)
 
-            # Save prediction to MongoDB if user_email was provided
+            # ─── ENCODE IMAGE FOR PREDICTIONS COLLECTION (base64 for reference) ───
+            image_b64 = base64.b64encode(image_data).decode('utf-8')
+            # Detect MIME type from PIL image format
+            img_format = (img.format or 'PNG').upper()
+            image_mime_map = {'JPEG': 'image/jpeg', 'JPG': 'image/jpeg', 'PNG': 'image/png', 'GIF': 'image/gif', 'WEBP': 'image/webp', 'BMP': 'image/bmp', 'TIFF': 'image/tiff'}
+            image_content_type = image_mime_map.get(img_format, 'image/png')
+
+            # Extract metadata fields from multipart
             user_email = self._extract_field_from_multipart(body, boundary, 'user_email') if 'multipart/form-data' in content_type else None
             patient_name = self._extract_field_from_multipart(body, boundary, 'patient_name') if 'multipart/form-data' in content_type else None
             patient_age = self._extract_field_from_multipart(body, boundary, 'patient_age') if 'multipart/form-data' in content_type else None
+            image_filename = self._extract_filename_from_multipart(body, boundary) if 'multipart/form-data' in content_type else 'upload.png'
+
+            # ─── SAVE IMAGE TO 'image_dataset' COLLECTION (raw binary) ───
+            saved_image_id = None
+            if db is not None:
+                try:
+                    image_doc = {
+                        'filename': image_filename or 'upload.png',
+                        'content_type': image_content_type,
+                        'image': Binary(image_data),
+                        'uploaded_at': result['timestamp'],
+                    }
+                    insert_result = db.image_dataset.insert_one(image_doc)
+                    saved_image_id = str(insert_result.inserted_id)
+                    print(f"  Image saved to 'image_dataset' collection (id: {saved_image_id}, file: {image_filename})", flush=True)
+                except Exception as img_err:
+                    print(f"  WARNING: Failed to save image: {img_err}", flush=True)
+
+            # ─── SAVE PREDICTION TO 'predictions' COLLECTION (with image reference) ───
             if user_email and db is not None:
                 try:
                     prediction_doc = {
@@ -460,6 +509,7 @@ class UnifiedHandler(BaseHTTPRequestHandler):
                         'confidence': result['confidence'],
                         'inference_time_ms': result['inference_time_ms'],
                         'timestamp': result['timestamp'],
+                        'image_id': saved_image_id,  # Reference to the images collection
                     }
                     db.predictions.insert_one(prediction_doc)
                     print(f"  Prediction saved for user: {user_email} (patient: {patient_name or 'Unknown'}, age: {patient_age or 'N/A'})", flush=True)
@@ -493,6 +543,29 @@ class UnifiedHandler(BaseHTTPRequestHandler):
                         else:
                             break
                     return file_data
+        return None
+
+    def _extract_filename_from_multipart(self, body, boundary):
+        """Extract the original filename from the multipart upload."""
+        boundary_bytes = boundary.encode('utf-8')
+        parts = body.split(b'--' + boundary_bytes)
+
+        for part in parts:
+            if b'filename=' in part:
+                header_end = part.find(b'\r\n\r\n')
+                if header_end == -1:
+                    header_end = part.find(b'\n\n')
+                if header_end != -1:
+                    header_section = part[:header_end].decode('utf-8', errors='replace')
+                    # Parse filename="something.png" from the header
+                    import re
+                    match = re.search(r'filename="([^"]+)"', header_section)
+                    if match:
+                        return match.group(1)
+                    # Try without quotes: filename=something.png
+                    match = re.search(r'filename=([^\s;]+)', header_section)
+                    if match:
+                        return match.group(1)
         return None
 
     def _extract_field_from_multipart(self, body, boundary, field_name):

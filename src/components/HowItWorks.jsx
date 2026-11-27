@@ -30,7 +30,7 @@ const steps = [
 
 const modelAccuracy = [
   { model: 'Hybrid CNN+SVM', accuracy: '95.90%', f1: '0.958', highlight: true, status: 'Production' },
-  { model: 'CNN (ResNet-18) + SVM', accuracy: '92.49%', f1: '0.921', highlight: false, status: 'Overfitting' },
+  { model: 'CNN (ResNet-18) + SVM', accuracy: '92.49%', f1: '0.921', highlight: false, status: 'Underfitting' },
   { model: 'Handcrafted + SVM', accuracy: '92.11%', f1: '0.919', highlight: false, status: 'Trained' },
 ];
 
@@ -141,10 +141,10 @@ export default function HowItWorks() {
                       </td>
                       <td className="py-3 px-5 text-center">
                         <span className={`inline-flex items-center gap-1 text-xs font-medium ${
-                          row.status === 'Overfitting' ? 'text-warning' : 'text-safe'
+                          row.status === 'Underfitting' ? 'text-warning' : 'text-safe'
                         }`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${
-                            row.status === 'Overfitting' ? 'bg-warning' : 'bg-safe'
+                            row.status === 'Underfitting' ? 'bg-warning' : 'bg-safe'
                           }`} />
                           {row.status || 'Trained'}
                         </span>

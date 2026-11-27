@@ -17,7 +17,7 @@ const KNOWLEDGE = [
   },
   {
     keywords: ['treatment', 'cure', 'how to treat', 'medicine', 'drug', 'medication'],
-    answer: 'Treatment depends on the type and severity:\n\n• **Miltefosine** (oral) — first-line for visceral\n• **Liposomal Amphotericin B** (IV) — highly effective\n• **Pentavalent antimonials** — traditional treatment\n• **Paromomycin** — topical for cutaneous\n• **Cryotherapy** — for small skin lesions\n\n⚠️ Always consult a specialist. Treatment should follow WHO guidelines.',
+    answer: 'Treatment depends on the type and severity:\n\n• **Miltefosine** (oral) — first-line for visceral\n• **Liposomal Amphotericin B** (IV) — highly effective\n• **Pentavalent antimonials** — traditional treatment\n• **Paromomycin** — topical for cutaneous\n• **Cryotherapy** — for small skin lesions\n\n⚠️ Always consult a specialist for proper treatment.',
   },
   {
     keywords: ['prevention', 'prevent', 'protect', 'avoid', 'how to prevent'],

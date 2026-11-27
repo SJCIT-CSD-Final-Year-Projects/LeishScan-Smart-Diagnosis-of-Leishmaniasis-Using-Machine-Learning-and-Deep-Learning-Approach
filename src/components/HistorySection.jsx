@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   History, AlertTriangle, CheckCircle2, Clock, Activity,
   RefreshCw, LogIn, User, Search, Filter, TrendingUp,
-  FileText, Calendar, ChevronDown, ChevronUp, Microscope
+  FileText, Calendar, ChevronDown, ChevronUp, Microscope, X, ImageIcon
 } from 'lucide-react';
 
 export default function HistorySection({ onLoginClick }) {
@@ -14,6 +14,7 @@ export default function HistorySection({ onLoginClick }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all'); // all | infected | uninfected
   const [expandedCard, setExpandedCard] = useState(null);
+  const [imageModal, setImageModal] = useState(null); // { src, alt } for lightbox
 
   // Check logged-in user
   useEffect(() => {
@@ -385,40 +386,79 @@ export default function HistorySection({ onLoginClick }) {
                             className="overflow-hidden"
                           >
                             <div className="px-5 pb-4 ml-12">
-                              <div className="bg-white/[0.03] rounded-xl p-4 grid grid-cols-2 md:grid-cols-5 gap-4">
-                                <div>
-                                  <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Patient</p>
-                                  <p className="text-sm text-white font-medium">{pred.patient_name || 'Unknown'}</p>
-                                </div>
-                                <div>
-                                  <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Age</p>
-                                  <p className="text-sm text-white font-medium">{pred.patient_age || 'N/A'} {pred.patient_age && pred.patient_age !== 'N/A' ? 'years' : ''}</p>
-                                </div>
-                                <div>
-                                  <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Result</p>
-                                  <p className={`text-sm font-bold ${isInfected ? 'text-red-400' : 'text-emerald-400'}`}>
-                                    {isInfected ? 'Leishmania Detected' : 'No Parasites Found'}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Confidence Score</p>
-                                  <p className="text-sm text-white font-mono font-semibold">{(pred.confidence * 100).toFixed(2)}%</p>
-                                </div>
-                                <div>
-                                  <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Analysis Date</p>
-                                  <p className="text-sm text-white">
-                                    {formatDate(pred.timestamp)} at {formatTime(pred.timestamp)}
-                                  </p>
+                              <div className="flex gap-4">
+                                {/* Image Thumbnail */}
+                                {pred.image_data && (
+                                  <div
+                                    className="shrink-0 cursor-pointer group/img"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setImageModal({
+                                        src: `data:${pred.image_content_type || 'image/png'};base64,${pred.image_data}`,
+                                        alt: `${pred.patient_name || 'Patient'} - ${pred.prediction}`,
+                                      });
+                                    }}
+                                  >
+                                    <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden border border-white/15 group-hover/img:border-primary/40 transition-all">
+                                      <img
+                                        src={`data:${pred.image_content_type || 'image/png'};base64,${pred.image_data}`}
+                                        alt={`Microscopic image - ${pred.patient_name || 'Unknown'}`}
+                                        className="w-full h-full object-cover"
+                                      />
+                                      <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/30 transition-all flex items-center justify-center">
+                                        <Microscope className="w-5 h-5 text-white opacity-0 group-hover/img:opacity-100 transition-opacity" />
+                                      </div>
+                                    </div>
+                                    <p className="text-[9px] text-white/30 mt-1 text-center truncate max-w-[112px]">
+                                      {pred.image_filename || 'uploaded image'}
+                                    </p>
+                                  </div>
+                                )}
+
+                                {/* Details Grid */}
+                                <div className="flex-1">
+                                  <div className="bg-white/[0.03] rounded-xl p-4 grid grid-cols-2 md:grid-cols-5 gap-4">
+                                    <div>
+                                      <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Patient</p>
+                                      <p className="text-sm text-white font-medium">{pred.patient_name || 'Unknown'}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Age</p>
+                                      <p className="text-sm text-white font-medium">{pred.patient_age || 'N/A'} {pred.patient_age && pred.patient_age !== 'N/A' ? 'years' : ''}</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Result</p>
+                                      <p className={`text-sm font-bold ${isInfected ? 'text-red-400' : 'text-emerald-400'}`}>
+                                        {isInfected ? 'Leishmania Detected' : 'No Parasites Found'}
+                                      </p>
+                                    </div>
+                                    <div>
+                                      <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Confidence Score</p>
+                                      <p className="text-sm text-white font-mono font-semibold">{(pred.confidence * 100).toFixed(2)}%</p>
+                                    </div>
+                                    <div>
+                                      <p className="text-[10px] text-white/40 uppercase tracking-wider font-semibold mb-1">Analysis Date</p>
+                                      <p className="text-sm text-white">
+                                        {formatDate(pred.timestamp)} at {formatTime(pred.timestamp)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  {isInfected && (
+                                    <div className="mt-3 p-3 bg-red-500/5 border border-red-500/10 rounded-lg">
+                                      <p className="text-xs text-red-300/80 flex items-center gap-1.5">
+                                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                        <span><strong>Action Required:</strong> Refer patient for confirmatory laboratory tests (PCR, culture, or smear microscopy).</span>
+                                      </p>
+                                    </div>
+                                  )}
+                                  {!pred.image_data && (
+                                    <div className="mt-3 p-3 bg-white/[0.02] border border-white/5 rounded-lg flex items-center gap-2">
+                                      <ImageIcon className="w-3.5 h-3.5 text-white/20 shrink-0" />
+                                      <p className="text-[11px] text-white/25">No image stored for this record (uploaded before image storage was enabled)</p>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
-                              {isInfected && (
-                                <div className="mt-3 p-3 bg-red-500/5 border border-red-500/10 rounded-lg">
-                                  <p className="text-xs text-red-300/80 flex items-center gap-1.5">
-                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                                    <span><strong>Action Required:</strong> Refer patient for confirmatory laboratory tests (PCR, culture, or smear microscopy).</span>
-                                  </p>
-                                </div>
-                              )}
                             </div>
                           </motion.div>
                         )}
@@ -440,6 +480,49 @@ export default function HistorySection({ onLoginClick }) {
             </div>
           </motion.div>
         )}
+
+        {/* ─── Image Lightbox Modal ─── */}
+        <AnimatePresence>
+          {imageModal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+              onClick={() => setImageModal(null)}
+            >
+              <motion.div
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.85, opacity: 0 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+                className="relative max-w-2xl max-h-[80vh] w-full"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => setImageModal(null)}
+                  className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-white/10 border border-white/20 flex items-center justify-center hover:bg-white/20 transition-colors"
+                >
+                  <X className="w-4 h-4 text-white" />
+                </button>
+                <div className="rounded-2xl overflow-hidden border border-white/20 bg-[#0a1a12]/95 shadow-2xl">
+                  <img
+                    src={imageModal.src}
+                    alt={imageModal.alt}
+                    className="w-full h-auto max-h-[70vh] object-contain"
+                  />
+                  <div className="px-4 py-3 border-t border-white/10">
+                    <p className="text-sm text-white/60 flex items-center gap-2">
+                      <Microscope className="w-4 h-4" />
+                      {imageModal.alt}
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

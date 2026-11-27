@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 🔬 LeishScan — AI-Powered Leishmaniasis Detection
 
 > A full-stack web application that uses machine learning to detect Leishmaniasis parasites from microscopy images. Upload a cell image, and the system classifies it as **Infected** or **Uninfected** in real time.
@@ -305,6 +304,3 @@ The model is trained on the **Leishmaniasis microscopy dataset** located in `src
 ## License
 
 This project was developed as a major academic project for Leishmaniasis detection research.
-=======
-# LeishScan
->>>>>>> e90b309b09efbf3377e38ccec2f106832f5a781d
